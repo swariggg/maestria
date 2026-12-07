@@ -1,4 +1,5 @@
 import os
+import json
 import uuid
 import hashlib
 from datetime import datetime
@@ -15,7 +16,8 @@ from app.models.entities import (
 )
 from app.schemas.pydantic_models import EvidenceOut
 from app.services.risk_engine import evaluate_applicant_risk
-from app.services.process_emails import correo_evidencia_cargada
+from app.services.process_emails import correo_evidencia_cargada, correo_evidencia_grupal
+from app.api.v1.groups import grupo_de_asignacion, asignaciones_del_grupo
 from app.services.progress_service import (
     asignacion_para_actividad, inscripcion_cerrada, CONV_PERMITE_ENTREGAS, mensaje_convocatoria
 )
@@ -23,7 +25,7 @@ from app.services.progress_service import (
 router = APIRouter(prefix="/evidencias", tags=["Evidencias y Archivos"])
 
 
-def estado_envio(actividad: ActividadCurso, entrega, ahora: datetime = None) -> dict:
+def estado_envio(actividad: ActividadCurso, entrega, ahora: datetime = None, sin_grupo: bool = False) -> dict:
     """
     Si el postulante puede enviar ahora y por qué no. No hay entregas tardías: fuera de las fechas
     de la actividad solo se admite corregir una versión que el evaluador devolvió para corrección.
@@ -33,7 +35,9 @@ def estado_envio(actividad: ActividadCurso, entrega, ahora: datetime = None) -> 
     calificados = sum(1 for v in entrega.versiones if v.evaluacion) if entrega else 0
     restantes = max(actividad.max_reenvios - usados, 0)
     motivo = None
-    if entrega and entrega.estado_entrega == "APROBADO":
+    if sin_grupo:
+        motivo = "Esta es una actividad grupal: primero entre a un grupo (Mis cursos, sección Grupos)."
+    elif entrega and entrega.estado_entrega == "APROBADO":
         motivo = "La evidencia ya fue aprobada."
     elif restantes == 0:
         motivo = f"Ya usó los {actividad.max_reenvios} intentos de esta actividad."
@@ -45,6 +49,42 @@ def estado_envio(actividad: ActividadCurso, entrega, ahora: datetime = None) -> 
         "puede_enviar": motivo is None, "motivo_bloqueo": motivo, "max_intentos": actividad.max_reenvios,
         "intentos_usados": usados, "intentos_calificados": calificados, "intentos_restantes": restantes,
     }
+
+def _datos_grupo(db: Session, actividad: ActividadCurso, asig: AsignacionCurso) -> dict:
+    """Si la actividad es grupal: el grupo del postulante en ese curso (o None si todavía no tiene)."""
+    if not actividad.es_grupal:
+        return {"es_grupal": False, "grupo": None}
+    g = grupo_de_asignacion(db, asig.id)
+    return {"es_grupal": True, "grupo": None if not g else {
+        "id": g.id, "nombre": g.nombre,
+        "integrantes": [m.asignacion_curso.inscripcion.postulante.nombre_completo for m in g.miembros],
+    }}
+
+
+def _guardar_version(db: Session, asig: AsignacionCurso, actividad: ActividadCurso, ahora: datetime, es_tardia: bool,
+                     archivo: dict) -> VersionEvidencia:
+    """Crea o actualiza la entrega de una asignación y le agrega la nueva versión (sin confirmar la transacción)."""
+    entrega = db.query(EntregaEvidencia).filter(
+        EntregaEvidencia.asignacion_curso_id == asig.id, EntregaEvidencia.actividad_id == actividad.id
+    ).first()
+    if not entrega:
+        entrega = EntregaEvidencia(
+            asignacion_curso_id=asig.id, actividad_id=actividad.id, estado_entrega="ENTREGADO", numero_versiones=1
+        )
+        db.add(entrega)
+        db.flush()
+    else:
+        entrega.numero_versiones += 1
+        entrega.estado_entrega = "ENTREGADO"
+        entrega.actualizada_en = ahora
+    version = VersionEvidencia(
+        entrega_id=entrega.id, numero_version=entrega.numero_versiones, es_tardia=es_tardia, fecha_entrega=ahora, **archivo
+    )
+    db.add(version)
+    asig.inscripcion.fecha_ultimo_avance = ahora
+    db.flush()
+    return version
+
 
 @router.get("/actividad/{actividad_id}/entrega")
 def get_applicant_evidence(
@@ -74,8 +114,12 @@ def get_applicant_evidence(
         EntregaEvidencia.actividad_id == actividad_id
     ).first()
 
+    datos_grupo = _datos_grupo(db, actividad, asig_curso)
+    sin_grupo = datos_grupo["es_grupal"] and datos_grupo["grupo"] is None and current_user.rol.codigo == "POSTULANTE"
+
     if not entrega:
-        return {"estado_entrega": "PENDIENTE", "numero_versiones": 0, "versiones": [], **estado_envio(actividad, None)}
+        return {"estado_entrega": "PENDIENTE", "numero_versiones": 0, "versiones": [],
+                **estado_envio(actividad, None, sin_grupo=sin_grupo), **datos_grupo}
 
     versiones = []
     for v in entrega.versiones:
@@ -114,7 +158,8 @@ def get_applicant_evidence(
         "estado_entrega": entrega.estado_entrega,
         "numero_versiones": entrega.numero_versiones,
         "versiones": versiones,
-        **estado_envio(actividad, entrega),
+        **estado_envio(actividad, entrega, sin_grupo=sin_grupo),
+        **datos_grupo,
     }
 
 @router.post("/upload")
@@ -147,12 +192,15 @@ async def upload_evidence(
     if not asig_curso:
         raise HTTPException(status_code=400, detail="La actividad no pertenece a los cursos asignados al postulante.")
 
+    # Actividad grupal: la entrega la hace un integrante y le llega a todo el grupo
+    grupo = grupo_de_asignacion(db, asig_curso.id) if actividad.es_grupal else None
+
     entrega = db.query(EntregaEvidencia).filter(
         EntregaEvidencia.asignacion_curso_id == asig_curso.id,
         EntregaEvidencia.actividad_id == actividad.id
     ).first()
 
-    envio = estado_envio(actividad, entrega)
+    envio = estado_envio(actividad, entrega, sin_grupo=bool(actividad.es_grupal and not grupo))
     if not envio["puede_enviar"]:
         raise HTTPException(status_code=400, detail=envio["motivo_bloqueo"])
 
@@ -186,65 +234,65 @@ async def upload_evidence(
 
     ahora = datetime.now()
     es_tardia = ahora > actividad.fecha_limite
-
-    if not entrega:
-        entrega = EntregaEvidencia(
-            asignacion_curso_id=asig_curso.id,
-            actividad_id=actividad.id,
-            estado_entrega="ENTREGADO",
-            numero_versiones=1
-        )
-        db.add(entrega)
-        db.commit()
-        db.refresh(entrega)
-        nueva_version_num = 1
-    else:
-        entrega.numero_versiones += 1
-        entrega.estado_entrega = "ENTREGADO"
-        entrega.actualizada_en = ahora
-        nueva_version_num = entrega.numero_versiones
-        db.commit()
-
-    # Registrar versión
-    version = VersionEvidencia(
-        entrega_id=entrega.id,
-        numero_version=nueva_version_num,
-        nombre_archivo_original=file.filename,
-        nombre_archivo_seguro=secure_filename,
-        ruta_privada=private_path,
-        tamano_bytes=tamano_bytes,
-        mime_type=file.content_type or "application/octet-stream",
-        hash_sha256=sha256_hash,
-        es_tardia=es_tardia,
-        fecha_entrega=ahora
+    archivo = dict(
+        nombre_archivo_original=file.filename, nombre_archivo_seguro=secure_filename, ruta_privada=private_path,
+        tamano_bytes=tamano_bytes, mime_type=file.content_type or "application/octet-stream", hash_sha256=sha256_hash,
     )
-    db.add(version)
 
-    # Actualizar última fecha de avance de la inscripción
-    inscripcion.fecha_ultimo_avance = ahora
-    db.commit()
+    version = _guardar_version(db, asig_curso, actividad, ahora, es_tardia, archivo)
+    nueva_version_num = version.numero_version
 
-    # Registrar auditoría
+    # En una actividad grupal la misma entrega (el mismo archivo) queda en cada compañero que todavía puede recibirla
+    copias = []  # (inscripcion, version) de los compañeros
+    if grupo:
+        for otra in asignaciones_del_grupo(grupo):
+            if otra.id == asig_curso.id:
+                continue
+            insc_otra = otra.inscripcion
+            if inscripcion_cerrada(insc_otra) or insc_otra.convocatoria.estado not in CONV_PERMITE_ENTREGAS:
+                continue
+            previa = db.query(EntregaEvidencia).filter(
+                EntregaEvidencia.asignacion_curso_id == otra.id, EntregaEvidencia.actividad_id == actividad.id
+            ).first()
+            if previa and (previa.estado_entrega == "APROBADO" or previa.numero_versiones >= actividad.max_reenvios):
+                continue
+            copias.append((insc_otra, _guardar_version(db, otra, actividad, ahora, es_tardia, archivo)))
+
+    # Registrar auditoría (una por versión creada)
+    def _datos_auditoria(v):
+        d = {"version": v.numero_version, "archivo": file.filename, "es_tardia": es_tardia}
+        if grupo:
+            d["grupo"] = grupo.nombre
+        return json.dumps(d, ensure_ascii=False)
+
     db.add(RegistroAuditoria(
-        usuario_id=current_user.id,
-        accion="UPLOAD_EVIDENCIA",
-        entidad="VERSION_EVIDENCIA",
-        entidad_id=str(version.id),
-        datos_nuevos_json=f'{{"version": {nueva_version_num}, "archivo": "{file.filename}", "es_tardia": {str(es_tardia).lower()}}}'
+        usuario_id=current_user.id, accion="UPLOAD_EVIDENCIA", entidad="VERSION_EVIDENCIA",
+        entidad_id=str(version.id), datos_nuevos_json=_datos_auditoria(version)
     ))
+    for _, v in copias:
+        db.add(RegistroAuditoria(
+            usuario_id=current_user.id, accion="UPLOAD_EVIDENCIA", entidad="VERSION_EVIDENCIA",
+            entidad_id=str(v.id), datos_nuevos_json=_datos_auditoria(v)
+        ))
     db.commit()
 
     # La entrega puede cerrar alertas de inactividad o de actividad vencida
     evaluate_applicant_risk(db, inscripcion.id)
     db.refresh(version)
     correo_evidencia_cargada(db, inscripcion, version)
+    for insc_otra, v in copias:
+        evaluate_applicant_risk(db, insc_otra.id)
+        db.refresh(v)
+        correo_evidencia_grupal(db, insc_otra, inscripcion.postulante, grupo.nombre, v)
 
     return {
-        "mensaje": "Evidencia cargada con éxito.",
+        "mensaje": "Evidencia cargada con éxito." if not grupo else
+                   f"Evidencia cargada con éxito para todo el grupo «{grupo.nombre}».",
         "version_id": version.id,
         "numero_version": nueva_version_num,
         "es_tardia": es_tardia,
         "intentos_restantes": max(actividad.max_reenvios - nueva_version_num, 0),
+        "companeros_con_copia": len(copias),
     }
 
 @router.get("/version/{version_id}/download")

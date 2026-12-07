@@ -6,13 +6,16 @@ import {
   FileText, 
   MessageSquare, 
   Clock, 
-  AlertCircle 
+  AlertCircle,
+  Mail,
+  Users
 } from 'lucide-react';
 import { api } from '../services/api';
+import { avisarHenry } from '../components/henry/avisos';
 import Badge from '../components/Badge';
 import Modal from '../components/Modal';
 
-export default function EvidencesPage({ user }) {
+export default function EvidencesPage({ user, onIrACurso }) {
   const [activities, setActivities] = useState([]);
   const [selectedAct, setSelectedAct] = useState(null);
   const [applicants, setApplicants] = useState([]);
@@ -156,7 +159,9 @@ export default function EvidencesPage({ user }) {
       setUploadFile(null);
       await loadEvidence(selectedAct.id, selectedInscId);
       await loadAvance(selectedInscId, true);
-      alert('Evidencia cargada exitosamente al repositorio privado.');
+      if (!avisarHenry({ estado: 'celebrando', texto: `¡Recibí tu entrega de «${selectedAct.titulo}»! Tu tutor ya fue avisado.` })) {
+        alert('Evidencia cargada exitosamente al repositorio privado.');
+      }
     } catch (err) {
       setUploadError(err.message);
     } finally {
@@ -308,6 +313,13 @@ export default function EvidencesPage({ user }) {
                 <small style={{ color: 'var(--text-sec)' }}>
                   Nota {c.nota_final ?? 0} / mínima {c.nota_minima} · {c.actividades_aprobadas}/{c.total_actividades} aprobadas
                 </small>
+                {role === 'POSTULANTE' && onIrACurso && (
+                  <button type="button" className="btn btn-outline" style={{ marginTop: '8px', padding: '4px 10px', fontSize: '0.8rem' }}
+                    onClick={() => onIrACurso(c.curso_id, 'contacto-tutor')}
+                    title="Ir a los datos de contacto de tu tutor">
+                    <Mail size={13} /> <span>Contactar al tutor</span>
+                  </button>
+                )}
               </div>
             ))}
           </div>
@@ -354,6 +366,36 @@ export default function EvidencesPage({ user }) {
           </div>
         </div>
 
+        {evidenceData?.es_grupal && (
+          <div style={{ marginBottom: '16px', padding: '12px 14px', borderRadius: '12px', background: 'var(--surface-muted)', borderLeft: '4px solid var(--color-uide)', fontSize: '0.875rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600 }}>
+              <Users size={16} color="var(--color-uide)" /> Actividad grupal
+            </div>
+            {evidenceData.grupo ? (
+              <p style={{ margin: '4px 0 0' }}>
+                Grupo «<strong>{evidenceData.grupo.nombre}</strong>»: {evidenceData.grupo.integrantes.join(', ')}.
+                {' '}La entrega la hace una sola persona y la nota es para todo el grupo.
+              </p>
+            ) : role === 'POSTULANTE' ? (
+              <p style={{ margin: '4px 0 0' }}>
+                Para entregar esta actividad primero debes estar en un grupo del curso.
+                {onIrACurso && selectedCourseId && (
+                  <button type="button" className="btn btn-outline" style={{ marginLeft: '10px', padding: '4px 10px', fontSize: '0.8rem' }}
+                    onClick={() => onIrACurso(selectedCourseId, 'grupos-curso')}>
+                    <Users size={13} /> <span>Ir a mis grupos</span>
+                  </button>
+                )}
+              </p>
+            ) : (
+              <p style={{ margin: '4px 0 0' }}>Este postulante todavía no está en un grupo del curso.</p>
+            )}
+            {puedeCalificarRol && evidenceData.grupo && (
+              <p style={{ margin: '4px 0 0', color: 'var(--text-sec)' }}>
+                Al calificar esta entrega, la misma nota y las mismas observaciones se aplican a todos los integrantes del grupo.
+              </p>
+            )}
+          </div>
+        )}
         {evidenceData && (
           <div style={{ marginBottom: '16px', fontSize: '0.875rem', color: 'var(--text-sec)' }}>
             Intentos: <strong>{evidenceData.intentos_usados} de {evidenceData.max_intentos}</strong>
@@ -461,6 +503,13 @@ export default function EvidencesPage({ user }) {
                         <strong>Recomendaciones:</strong> {v.evaluacion.recomendaciones}
                       </p>
                     )}
+                    {role === 'POSTULANTE' && onIrACurso && selectedCourseId && (
+                      <button type="button" className="btn btn-outline" style={{ marginTop: '10px', padding: '6px 12px' }}
+                        onClick={() => onIrACurso(selectedCourseId, 'contacto-tutor')}
+                        title="Si tienes dudas o quieres apelar esta calificación, escríbele a tu tutor">
+                        <Mail size={15} /> <span>Contactar al tutor sobre esta nota</span>
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -490,7 +539,8 @@ export default function EvidencesPage({ user }) {
               required
             />
             <small style={{ color: 'var(--text-sec)', marginTop: '4px', display: 'block' }}>
-              El archivo se almacenará de manera cifrada en la partición privada del servidor institucional.
+              El archivo se guarda en una carpeta privada del servidor: solo lo ven {evidenceData?.es_grupal ? 'tu grupo, ' : 'tú, '}tu tutor y la coordinación.
+              {evidenceData?.es_grupal && evidenceData.grupo ? ` Se entregará a todo el grupo «${evidenceData.grupo.nombre}».` : ''}
             </small>
           </div>
 
@@ -517,6 +567,15 @@ export default function EvidencesPage({ user }) {
           </div>
         )}
         <form onSubmit={handleSaveEval}>
+          {evidenceData?.es_grupal && evidenceData.grupo && (
+            <div className="notice-warning" style={{ marginBottom: '14px' }}>
+              <Users size={16} />
+              <span>
+                Actividad grupal: esta calificación se aplicará a todo el grupo «{evidenceData.grupo.nombre}»
+                ({evidenceData.grupo.integrantes.join(', ')}).
+              </span>
+            </div>
+          )}
           {criterios.length > 0 && (
             <div className="form-group">
               <label className="form-label">Puntaje por criterio · Total: {totalRubrica.toFixed(2)} / {selectedAct?.ponderacion}</label>

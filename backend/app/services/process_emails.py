@@ -64,7 +64,19 @@ def correo_evidencia_cargada(db: Session, inscripcion: Inscripcion, version: Ver
                 + (" fuera de plazo" if version.es_tardia else "") + ". Revísela en Evidencias.</p>")
 
 
-def correo_evidencia_evaluada(db: Session, inscripcion: Inscripcion, evaluacion: EvaluacionEvidencia):
+def correo_evidencia_grupal(db: Session, inscripcion: Inscripcion, quien: Usuario, grupo_nombre: str, version: VersionEvidencia):
+    """Aviso a los demás integrantes cuando un compañero entrega una actividad grupal."""
+    act = version.entrega.actividad
+    cuerpo = (
+        f"<p><strong>{escape(quien.nombre_completo)}</strong> entregó por su grupo <strong>{escape(grupo_nombre)}</strong> "
+        f"la versión {version.numero_version} de <strong>{escape(act.titulo)}</strong> ({escape(act.curso.codigo)}).</p>"
+        "<p>La entrega cuenta para todo el grupo y la nota también será para todos los integrantes.</p>"
+    )
+    return _enviar(db, inscripcion.postulante, "EVIDENCIA_CARGADA",
+                   f"Su grupo entregó: {act.titulo}", "Entrega de su grupo", cuerpo)
+
+
+def correo_evidencia_evaluada(db: Session, inscripcion: Inscripcion, evaluacion: EvaluacionEvidencia, grupo_nombre: str = None):
     act = evaluacion.version.entrega.actividad
     resultado = RESULTADO_TEXTO.get(evaluacion.resultado, evaluacion.resultado)
     extra = ""
@@ -72,6 +84,8 @@ def correo_evidencia_evaluada(db: Session, inscripcion: Inscripcion, evaluacion:
         extra += f"<p><strong>Observaciones:</strong> {escape(evaluacion.observaciones)}</p>"
     if evaluacion.recomendaciones:
         extra += f"<p><strong>Recomendaciones:</strong> {escape(evaluacion.recomendaciones)}</p>"
+    if grupo_nombre:
+        extra += f"<p>Es una actividad grupal: esta nota es para todo el grupo <strong>{escape(grupo_nombre)}</strong>.</p>"
     if evaluacion.resultado != "APROBADO":
         entrega = evaluacion.version.entrega
         quedan = max(0, act.max_reenvios - entrega.numero_versiones)

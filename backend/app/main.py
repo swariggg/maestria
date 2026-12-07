@@ -1,6 +1,9 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.core.config import settings
 from app.services.scheduler import start_scheduler, shutdown_scheduler
 
@@ -20,6 +23,7 @@ from app.api.v1.reports import router as reports_router
 from app.api.v1.audit import router as audit_router
 from app.api.v1.notifications import router as notifications_router
 from app.api.v1.board import router as board_router
+from app.api.v1.groups import router as groups_router
 from app.api.v1.profile import router as profile_router
 from app.api.v1.documents import router as documents_router
 from app.api.v1.configuration import router as configuration_router
@@ -55,6 +59,17 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Seguridad: cada respuesta 403 (acceso denegado) queda en la bitácora para el administrador
+@app.exception_handler(StarletteHTTPException)
+async def registrar_accesos_denegados(request: Request, exc: StarletteHTTPException):
+    if exc.status_code == 403:
+        from app.services.seguridad import acceso_denegado
+        try:
+            await run_in_threadpool(acceso_denegado, request, exc.detail)
+        except Exception:
+            pass
+    return await http_exception_handler(request, exc)
+
 # Registrar Routers
 api_v1_prefix = "/api/v1"
 app.include_router(auth_router, prefix=api_v1_prefix)
@@ -78,6 +93,7 @@ app.include_router(materials_router, prefix=api_v1_prefix)
 app.include_router(certificates_router, prefix=api_v1_prefix)
 app.include_router(notifications_router, prefix=api_v1_prefix)
 app.include_router(board_router, prefix=api_v1_prefix)
+app.include_router(groups_router, prefix=api_v1_prefix)
 
 @app.get("/")
 def root():

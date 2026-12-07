@@ -1,7 +1,7 @@
 from datetime import datetime
 from sqlalchemy import (
     Column, Integer, BigInteger, String, Text, Boolean, DateTime, Date, 
-    Numeric, ForeignKey, Index
+    Numeric, ForeignKey, Index, UniqueConstraint
 )
 from sqlalchemy.orm import relationship
 from app.core.database import Base
@@ -140,12 +140,38 @@ class ActividadCurso(Base):
     extensiones_permitidas = Column(String(100), default="pdf,zip,docx")
     tamano_max_mb = Column(Integer, default=25)
     max_reenvios = Column(Integer, default=3)
+    es_grupal = Column(Boolean, default=False)  # la entrega y la nota son de todo el grupo
     estado = Column(String(20), default="ACTIVO")
     creado_en = Column(DateTime, default=datetime.utcnow)
 
     curso = relationship("CursoPreparatorio", back_populates="actividades")
     criterios = relationship("CriterioEvaluacion", back_populates="actividad")
     entregas = relationship("EntregaEvidencia", back_populates="actividad")
+
+class GrupoCurso(Base):
+    """Grupo de postulantes dentro de un curso (por ejemplo de 3 personas) para las actividades grupales."""
+    __tablename__ = "grupos_curso"
+    __table_args__ = (UniqueConstraint("curso_id", "nombre", name="UQ_grupo_curso_nombre"),)
+    id = Column(Integer, primary_key=True, index=True)
+    curso_id = Column(Integer, ForeignKey("cursos_preparatorios.id"), nullable=False)
+    nombre = Column(String(60), nullable=False)
+    creado_en = Column(DateTime, default=datetime.utcnow)
+
+    curso = relationship("CursoPreparatorio")
+    miembros = relationship("MiembroGrupo", back_populates="grupo", order_by="MiembroGrupo.id", cascade="all, delete-orphan")
+
+
+class MiembroGrupo(Base):
+    """Un postulante (por su asignación al curso) dentro de un grupo. Solo puede estar en un grupo por curso."""
+    __tablename__ = "miembros_grupo"
+    id = Column(Integer, primary_key=True, index=True)
+    grupo_id = Column(Integer, ForeignKey("grupos_curso.id"), nullable=False)
+    asignacion_curso_id = Column(Integer, ForeignKey("asignaciones_curso.id"), nullable=False, unique=True)
+    unido_en = Column(DateTime, default=datetime.utcnow)
+
+    grupo = relationship("GrupoCurso", back_populates="miembros")
+    asignacion_curso = relationship("AsignacionCurso")
+
 
 class PlantillaActividad(Base):
     """Modelo de actividad que el coordinador deja para un programa; el tutor la usa o crea una propia."""
@@ -503,7 +529,8 @@ class RegistroAuditoria(Base):
     datos_nuevos_json = Column(Text, nullable=True)
     ip_origen = Column(String(50), nullable=True)
     correlacion_id = Column(String(100), nullable=True)
-    fecha_creacion = Column(DateTime, default=datetime.utcnow)
+    # Hora local, igual que SYSDATETIME() de SQL Server y el resto de la app
+    fecha_creacion = Column(DateTime, default=datetime.now)
 
     usuario = relationship("Usuario", foreign_keys=[usuario_id])
 

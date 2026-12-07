@@ -347,6 +347,7 @@ def create_activity(
         extensiones_permitidas=_normalizar_extensiones(data.extensiones_permitidas),
         tamano_max_mb=data.tamano_max_mb,
         max_reenvios=data.max_reenvios,
+        es_grupal=data.es_grupal,
         estado="ACTIVO"
     )
     db.add(act)
@@ -375,6 +376,7 @@ def _datos_actividad(act: ActividadCurso) -> dict:
         "fecha_limite": act.fecha_limite, "ponderacion": float(act.ponderacion),
         "es_obligatorio": act.es_obligatorio, "extensiones_permitidas": act.extensiones_permitidas,
         "tamano_max_mb": act.tamano_max_mb, "max_reenvios": act.max_reenvios, "estado": act.estado,
+        "es_grupal": bool(act.es_grupal),
     }
 
 
@@ -409,6 +411,9 @@ def update_activity(
             detail=f"Un postulante ya hizo {max_versiones[0]} envíos; el máximo no puede ser menor."
         )
 
+    if bool(act.es_grupal) != data.es_grupal and db.query(EntregaEvidencia).filter(EntregaEvidencia.actividad_id == act.id).first():
+        raise HTTPException(status_code=400, detail="Ya hay entregas de esta actividad: no se puede cambiar entre individual y grupal.")
+
     antes = _datos_actividad(act)
     act.titulo = data.titulo.strip()
     act.tipo = data.tipo
@@ -420,6 +425,7 @@ def update_activity(
     act.extensiones_permitidas = _normalizar_extensiones(data.extensiones_permitidas)
     act.tamano_max_mb = data.tamano_max_mb
     act.max_reenvios = data.max_reenvios
+    act.es_grupal = data.es_grupal
     db.flush()
     aprobados = _recalcular_inscritos(db, curso, current_user.id)
     _auditar(db, current_user.id, "EDITAR_ACTIVIDAD", "ACTIVIDAD_CURSO", act.id, antes=antes, despues=_datos_actividad(act))

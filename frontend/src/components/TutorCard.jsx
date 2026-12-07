@@ -61,7 +61,7 @@ export default function TutorCard({ cursoId }) {
 
   if (tutor === undefined) return null;
   return (
-    <div className="card" style={{ margin: '24px 0', borderLeft: '4px solid var(--color-uide)' }}>
+    <div id="contacto-tutor" className="card" style={{ margin: '24px 0', borderLeft: '4px solid var(--color-uide)' }}>
       {tutor ? <TutorContact tutor={tutor} /> : (
         <p style={{ margin: 0, color: 'var(--text-sec)' }}>Este curso todavía no tiene tutor asignado.</p>
       )}

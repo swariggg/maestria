@@ -8,6 +8,7 @@ import Modal from '../components/Modal';
 import RequirementsManager from '../components/RequirementsManager';
 import { RubricEditor, MaterialsPanel } from '../components/CourseExtras';
 import TutorCard from '../components/TutorCard';
+import GruposCurso from '../components/GruposCurso';
 
 const FLUJO_ESTADOS = ['PLANIFICADA', 'ABIERTA', 'EN_CURSO', 'CERRADA', 'FINALIZADA'];
 const ETIQUETA_ESTADO = {
@@ -75,10 +76,11 @@ const actividadVacia = () => ({
   es_obligatorio: true,
   extensiones_permitidas: 'pdf,zip',
   tamano_max_mb: 25,
-  max_reenvios: 3
+  max_reenvios: 3,
+  es_grupal: false
 });
 
-export default function CoursesPage({ user }) {
+export default function CoursesPage({ user, destino = null }) {
   const [programs, setPrograms] = useState([]);
   const [selectedProg, setSelectedProg] = useState(null);
   const [courses, setCourses] = useState([]);
@@ -137,8 +139,10 @@ export default function CoursesPage({ user }) {
         const crs = await api.getCourses();
         setCourses(crs);
         if (crs.length > 0) {
-          setSelectedCourse(crs[0]);
-          const acts = await api.getActivities(crs[0].id);
+          // Si viene de "Contactar al tutor" o de "Ir a mis grupos", se abre el curso de esa actividad
+          const primero = crs.find((c) => c.id === destino?.cursoId) || crs[0];
+          setSelectedCourse(primero);
+          const acts = await api.getActivities(primero.id);
           setActivities(acts);
         }
       }
@@ -164,6 +168,13 @@ export default function CoursesPage({ user }) {
   useEffect(() => {
     loadData();
   }, []);
+
+  // Viene de "Contactar al tutor" o de "Ir a mis grupos": baja hasta esa parte del curso
+  useEffect(() => {
+    if (!destino?.seccion || loading) return undefined;
+    const t = setTimeout(() => document.getElementById(destino.seccion)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 500);
+    return () => clearTimeout(t);
+  }, [destino, loading]);
 
   const handleSelectCourse = async (crs) => {
     setSelectedCourse(crs);
@@ -218,7 +229,8 @@ export default function CoursesPage({ user }) {
       es_obligatorio: actividad.es_obligatorio,
       extensiones_permitidas: actividad.extensiones_permitidas,
       tamano_max_mb: actividad.tamano_max_mb,
-      max_reenvios: actividad.max_reenvios
+      max_reenvios: actividad.max_reenvios,
+      es_grupal: !!actividad.es_grupal
     } : actividadVacia());
     setActModal({ actividad });
   };
@@ -745,6 +757,7 @@ export default function CoursesPage({ user }) {
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                       <strong style={{ fontSize: '0.975rem' }}>{act.titulo}</strong>
                       <Badge type={act.tipo} />
+                      {act.es_grupal && <Badge type="MEDIO" text="Grupal" />}
                       {!act.es_obligatorio && <Badge type="BAJO" text="Opcional" />}
                       {act.estado !== 'ACTIVO' && <Badge type="RECHAZADO" text="Dada de baja" />}
                     </div>
@@ -789,6 +802,8 @@ export default function CoursesPage({ user }) {
       </div>
 
       {selectedCourse && <TutorCard cursoId={selectedCourse.id} />}
+
+      {selectedCourse && <GruposCurso curso={selectedCourse} rol={role} />}
 
       {selectedCourse && (
         <MaterialsPanel curso={selectedCourse} />
@@ -1174,6 +1189,15 @@ export default function CoursesPage({ user }) {
             <input type="checkbox" checked={actForm.es_obligatorio} onChange={setActField('es_obligatorio')} />
             Obligatoria para aprobar el curso
           </label>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.875rem', marginTop: '8px' }}>
+            <input type="checkbox" checked={!!actForm.es_grupal} onChange={setActField('es_grupal')} />
+            Actividad grupal (una sola entrega y una sola nota para todo el grupo)
+          </label>
+          {actForm.es_grupal && (
+            <small style={{ display: 'block', margin: '4px 0 0 26px' }}>
+              Los postulantes arman sus grupos en la sección «Grupos» del curso. Cuando ya haya entregas, esta opción no se puede cambiar.
+            </small>
+          )}
 
           <small style={{ display: 'block', marginTop: '10px' }}>
             Puntos disponibles en el curso: {totalCurso - sumaPonderaciones + (actModal?.actividad ? parseFloat(actModal.actividad.ponderacion) : 0)} de {totalCurso}.

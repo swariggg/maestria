@@ -19,15 +19,18 @@ import CertificatesPage from './pages/CertificatesPage';
 import BoardPage from './pages/BoardPage';
 import { api } from './services/api';
 import useScrollReveal from './components/visual/useScrollReveal';
+import HenryCompanero from './components/henry/HenryCompanero';
 
 export default function App() {
   const [user, setUser] = useState(null);
   const [activeTab, setActiveTab] = useState('dashboard');
   const [loading, setLoading] = useState(true);
   const [showRegister, setShowRegister] = useState(false);
+  const [cursoDestino, setCursoDestino] = useState(null); // { cursoId, seccion }: curso y parte de Mis cursos a la que va el postulante
 
   // Animación de entrada de tarjetas al cambiar de sección o al bajar
   useScrollReveal('.page-body', [activeTab, user?.id, loading]);
+  useEffect(() => { if (activeTab !== 'courses') setCursoDestino(null); }, [activeTab]);
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -127,9 +130,9 @@ export default function App() {
         {activeTab === 'dashboard' && <DashboardPage user={user} onNavigate={setActiveTab} />}
         {activeTab === 'enrollment' && <EnrollmentPage />}
         {activeTab === 'applicants' && <ApplicantsPage user={user} />}
-        {activeTab === 'courses' && <CoursesPage user={user} />}
+        {activeTab === 'courses' && <CoursesPage user={user} destino={cursoDestino} />}
         {activeTab === 'board' && <BoardPage onNavigate={setActiveTab} />}
-        {activeTab === 'evidences' && <EvidencesPage user={user} />}
+        {activeTab === 'evidences' && <EvidencesPage user={user} onIrACurso={(cursoId, seccion) => { setCursoDestino({ cursoId, seccion }); setActiveTab('courses'); }} />}
         {activeTab === 'certificates' && <CertificatesPage user={user} />}
         {activeTab === 'reports' && <ReportsPage user={user} />}
         {activeTab === 'profile' && <ProfilePage user={user} />}
@@ -138,6 +141,9 @@ export default function App() {
         {activeTab === 'users' && <UsersPage user={user} />}
         {activeTab === 'audit' && <AuditPage user={user} />}
       </main>
+      {['POSTULANTE', 'TUTOR', 'COORDINADOR'].includes(user.rol?.codigo) && (
+        <HenryCompanero rol={user.rol.codigo} activeTab={activeTab} onNavigate={setActiveTab} />
+      )}
     </div>
   );
 }

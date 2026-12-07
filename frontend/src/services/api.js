@@ -56,6 +56,7 @@ export const api = {
   // Auth
   login: (credentials) => apiRequest('/auth/login', { method: 'POST', body: JSON.stringify(credentials) }),
   register: (data) => apiRequest('/auth/register', { method: 'POST', body: JSON.stringify(data) }),
+  forgotPassword: (email) => apiRequest('/auth/olvide-clave', { method: 'POST', body: JSON.stringify({ email }) }),
   logout: () => apiRequest('/auth/logout', { method: 'POST' }),
   getMe: () => apiRequest('/auth/me'),
   changeInitialPassword: (data) => apiRequest('/auth/cambiar-password', { method: 'POST', body: JSON.stringify(data) }),
@@ -104,6 +105,10 @@ export const api = {
   getTutorProfile: () => apiRequest('/perfil/tutor'),
   updateTutorProfile: (data) => apiRequest('/perfil/tutor', { method: 'PUT', body: JSON.stringify(data) }),
   getCourseTutor: (cursoId) => apiRequest(`/perfil/tutor-del-curso/${cursoId}`),
+  getGroups: (cursoId) => apiRequest(`/grupos/curso/${cursoId}`),
+  createGroup: (cursoId, nombre) => apiRequest(`/grupos/curso/${cursoId}`, { method: 'POST', body: JSON.stringify({ nombre }) }),
+  joinGroup: (grupoId) => apiRequest(`/grupos/${grupoId}/unirse`, { method: 'POST' }),
+  leaveGroup: (grupoId) => apiRequest(`/grupos/${grupoId}/salir`, { method: 'POST' }),
   updateMyProfile: (data) => apiRequest('/perfil', { method: 'PUT', body: JSON.stringify(data) }),
   getRequirements: (convId) => apiRequest(`/documentos/requisitos?convocatoria_id=${convId}`),
   createRequirement: (data) => apiRequest('/documentos/requisitos', { method: 'POST', body: JSON.stringify(data) }),
@@ -191,5 +196,12 @@ export const api = {
   setUserPrograms: (id, programaIds) => apiRequest(`/usuarios/${id}/programas`, { method: 'PUT', body: JSON.stringify({ programa_ids: programaIds }) }),
 
   // Auditoria
-  getAuditLogs: (limit = 50) => apiRequest(`/auditoria?limit=${limit}`)
+  getAuditLogs: (filtros = {}) => {
+    const params = new URLSearchParams();
+    Object.entries(filtros).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') params.append(k, v); });
+    return apiRequest(`/auditoria?${params.toString()}`);
+  },
+  getSecurityPanel: (dias = 7) => apiRequest(`/auditoria/seguridad?dias=${dias}`),
+  getSensitiveChanges: (dias = 30) => apiRequest(`/auditoria/cambios?dias=${dias}`),
+  unlockUser: (id) => apiRequest(`/usuarios/${id}/desbloquear`, { method: 'POST' })
 };

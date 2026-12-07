@@ -773,4 +773,39 @@ IF COL_LENGTH('seguimientos_postulante', 'dato_contacto') IS NULL
     ALTER TABLE seguimientos_postulante ADD dato_contacto NVARCHAR(150) NULL;
 GO
 
+-- 39. Seguridad: búsqueda rápida de eventos por tipo y fecha (intentos fallidos, bloqueos, accesos denegados)
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_auditoria_accion_fecha' AND object_id = OBJECT_ID('registros_auditoria'))
+    CREATE INDEX IX_auditoria_accion_fecha ON registros_auditoria(accion, fecha_creacion);
+GO
+
+-- 40. Actividades grupales: grupos dentro de cada curso (la nota de una actividad grupal es para todo el grupo)
+IF COL_LENGTH('actividades_curso', 'es_grupal') IS NULL
+    ALTER TABLE actividades_curso ADD es_grupal BIT NOT NULL CONSTRAINT DF_act_es_grupal DEFAULT 0;
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'grupos_curso')
+BEGIN
+    CREATE TABLE grupos_curso (
+        id INT IDENTITY(1,1) PRIMARY KEY,
+        curso_id INT NOT NULL,
+        nombre NVARCHAR(60) NOT NULL,
+        creado_en DATETIME2 DEFAULT SYSDATETIME(),
+        CONSTRAINT FK_grupo_curso FOREIGN KEY (curso_id) REFERENCES cursos_preparatorios(id),
+        CONSTRAINT UQ_grupo_curso_nombre UNIQUE (curso_id, nombre)
+    );
+END
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'miembros_grupo')
+BEGIN
+    CREATE TABLE miembros_grupo (
+        id INT IDENTITY(1,1) PRIMARY KEY,
+        grupo_id INT NOT NULL,
+        asignacion_curso_id INT NOT NULL,
+        unido_en DATETIME2 DEFAULT SYSDATETIME(),
+        CONSTRAINT FK_miembro_grupo FOREIGN KEY (grupo_id) REFERENCES grupos_curso(id),
+        CONSTRAINT FK_miembro_asignacion FOREIGN KEY (asignacion_curso_id) REFERENCES asignaciones_curso(id),
+        CONSTRAINT UQ_miembro_asignacion UNIQUE (asignacion_curso_id)
+    );
+END
+GO
+
 PRINT N'Esquema completo de APP - Maestría creado exitosamente en app_maestria.';

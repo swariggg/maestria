@@ -145,6 +145,7 @@ class ActivityUpdate(BaseModel):
     extensiones_permitidas: str = Field("pdf,zip,docx", min_length=2, max_length=100)
     tamano_max_mb: int = Field(25, ge=1, le=50)
     max_reenvios: int = Field(3, ge=1, le=10)
+    es_grupal: bool = False
 
 class TemplateCreate(BaseModel):
     programa_id: int
@@ -173,6 +174,7 @@ class ActivityOut(BaseModel):
     extensiones_permitidas: str
     tamano_max_mb: int
     max_reenvios: int
+    es_grupal: bool = False
     estado: str
 
     class Config:

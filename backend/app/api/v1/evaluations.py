@@ -17,6 +17,7 @@ from app.services.progress_service import (
     actualizar_estado_inscripcion, inscripcion_cerrada, CONV_PERMITE_CALIFICAR, mensaje_convocatoria,
     marcar_no_aprobado_por_intentos
 )
+from app.api.v1.groups import grupo_de_asignacion, asignaciones_del_grupo
 
 RESULTADOS = ["APROBADO", "REQUIERE_CORRECCION", "RECHAZADO"]
 
@@ -60,6 +61,58 @@ def _puntajes_out(evaluacion) -> list:
         for p in evaluacion.puntajes
     ]
 
+def _versiones_del_grupo(db: Session, version: VersionEvidencia, grupo) -> list:
+    """
+    Las copias de esta misma entrega grupal en los demás integrantes (mismo archivo guardado).
+    Solo cuentan las que todavía se pueden calificar: inscripción vigente y convocatoria que lo permite.
+    """
+    otras = []
+    ids = [a.id for a in asignaciones_del_grupo(grupo) if a.id != version.entrega.asignacion_curso_id]
+    if not ids:
+        return otras
+    copias = db.query(VersionEvidencia).join(EntregaEvidencia, EntregaEvidencia.id == VersionEvidencia.entrega_id).filter(
+        EntregaEvidencia.asignacion_curso_id.in_(ids),
+        EntregaEvidencia.actividad_id == version.entrega.actividad_id,
+        VersionEvidencia.ruta_privada == version.ruta_privada,
+    ).all()
+    for c in copias:
+        insc = c.entrega.asignacion_curso.inscripcion
+        if inscripcion_cerrada(insc) or insc.convocatoria.estado not in CONV_PERMITE_CALIFICAR:
+            continue
+        if c.id != max(v.id for v in c.entrega.versiones):
+            continue
+        otras.append(c)
+    return otras
+
+
+def _guardar_evaluacion(db: Session, evaluador: Usuario, version: VersionEvidencia, resultado: str, puntaje: float,
+                        puntajes: list, observaciones, recomendaciones, motivo: str = None):
+    """Crea o actualiza la evaluación de una versión y su puntaje por criterio; devuelve (evaluación, datos anteriores)."""
+    evaluacion = db.query(EvaluacionEvidencia).filter(EvaluacionEvidencia.version_id == version.id).first()
+    anterior = None
+    if not evaluacion:
+        evaluacion = EvaluacionEvidencia(version_id=version.id, evaluador_id=evaluador.id)
+        db.add(evaluacion)
+    else:
+        anterior = {"nota": float(evaluacion.puntaje_obtenido), "resultado": evaluacion.resultado}
+        evaluacion.evaluador_id = evaluador.id
+        evaluacion.motivo_recalificacion = motivo
+        db.query(PuntajeCriterio).filter(PuntajeCriterio.evaluacion_id == evaluacion.id).delete()
+    evaluacion.puntaje_obtenido = puntaje
+    evaluacion.resultado = resultado
+    evaluacion.observaciones = observaciones
+    evaluacion.recomendaciones = recomendaciones
+    evaluacion.fecha_evaluacion = datetime.now()
+    db.flush()
+    for cid, pts in puntajes:
+        db.add(PuntajeCriterio(evaluacion_id=evaluacion.id, criterio_id=cid, puntaje=pts))
+    entrega = version.entrega
+    entrega.estado_entrega = resultado
+    entrega.actualizada_en = datetime.now()
+    db.flush()
+    return evaluacion, anterior
+
+
 router = APIRouter(prefix="/evaluaciones", tags=["Evaluaciones y Calificaciones"])
 
 @router.post("", response_model=EvaluationOut)
@@ -99,66 +152,64 @@ def evaluate_evidence_version(
             detail=f"La calificación ({puntaje:g}) debe estar entre 0 y la ponderación de la actividad ({float(actividad.ponderacion):g})."
         )
 
-    evaluacion = db.query(EvaluacionEvidencia).filter(EvaluacionEvidencia.version_id == version.id).first()
-    anterior = None
-    if not evaluacion:
-        evaluacion = EvaluacionEvidencia(version_id=version.id, evaluador_id=current_user.id)
-        db.add(evaluacion)
-    else:
-        # Recalificar: solo quien calificó, y explicando por qué
-        if evaluacion.evaluador_id != current_user.id:
-            raise HTTPException(status_code=403, detail=f"Solo {evaluacion.evaluador.nombre_completo}, que calificó esta versión, puede recalificarla.")
+    # Recalificar: solo quien calificó, y explicando por qué
+    previa = db.query(EvaluacionEvidencia).filter(EvaluacionEvidencia.version_id == version.id).first()
+    motivo = None
+    if previa:
+        if previa.evaluador_id != current_user.id:
+            raise HTTPException(status_code=403, detail=f"Solo {previa.evaluador.nombre_completo}, que calificó esta versión, puede recalificarla.")
         motivo = (data.motivo_recalificacion or "").strip()
         if len(motivo) < 5:
             raise HTTPException(status_code=400, detail="Para cambiar una calificación escriba el motivo.")
-        anterior = {"nota": float(evaluacion.puntaje_obtenido), "resultado": evaluacion.resultado}
-        evaluacion.motivo_recalificacion = motivo
-        db.query(PuntajeCriterio).filter(PuntajeCriterio.evaluacion_id == evaluacion.id).delete()
-    evaluacion.puntaje_obtenido = puntaje
-    evaluacion.resultado = data.resultado
-    evaluacion.observaciones = data.observaciones
-    evaluacion.recomendaciones = data.recomendaciones
-    evaluacion.fecha_evaluacion = datetime.now()
-    db.flush()
-    for cid, pts in puntajes:
-        db.add(PuntajeCriterio(evaluacion_id=evaluacion.id, criterio_id=cid, puntaje=pts))
 
-    # Actualizar estado de la entrega
-    entrega.estado_entrega = data.resultado
-    entrega.actualizada_en = datetime.now()
+    # Actividad grupal: la misma nota, observaciones y rúbrica quedan en cada integrante del grupo
+    grupo = grupo_de_asignacion(db, asig_curso.id) if actividad.es_grupal else None
+    companeras = _versiones_del_grupo(db, version, grupo) if grupo else []
 
-    # Recalcular nota y aprobación del curso, y con ello el estado de la inscripción
-    db.flush()
-    acaba_de_aprobar = actualizar_estado_inscripcion(db, inscripcion, current_user.id)
-    # Si agotó los intentos de una actividad obligatoria sin aprobarla, el proceso termina
-    motivo_no_aprobado = None if acaba_de_aprobar else marcar_no_aprobado_por_intentos(db, inscripcion, current_user.id)
-    certificados_nuevos = [a.id for a in inscripcion.__dict__.pop("_certificados_nuevos", [])]
+    # (inscripción, evaluación, ¿acaba de aprobar el proceso?, motivo de no aprobación, certificados nuevos, datos anteriores)
+    resultados = []
+    for v in [version] + companeras:
+        insc = v.entrega.asignacion_curso.inscripcion
+        ev, ant = _guardar_evaluacion(
+            db, current_user, v, data.resultado, puntaje, puntajes, data.observaciones, data.recomendaciones, motivo
+        )
+        # Recalcular nota y aprobación del curso, y con ello el estado de la inscripción
+        aprobo = actualizar_estado_inscripcion(db, insc, current_user.id)
+        # Si agotó los intentos de una actividad obligatoria sin aprobarla, el proceso termina
+        no_aprobado = None if aprobo else marcar_no_aprobado_por_intentos(db, insc, current_user.id)
+        nuevos = [a.id for a in insc.__dict__.pop("_certificados_nuevos", [])]
+        resultados.append((insc, ev, aprobo, no_aprobado, nuevos, ant))
 
     db.commit()
-    db.refresh(evaluacion)
 
-    # Auditoría
-    db.add(RegistroAuditoria(
-        usuario_id=current_user.id,
-        accion="RECALIFICAR_EVIDENCIA" if anterior else "EVALUAR_EVIDENCIA",
-        entidad="EVALUACION_EVIDENCIA",
-        entidad_id=str(evaluacion.id),
-        datos_anteriores_json=json.dumps(anterior) if anterior else None,
-        datos_nuevos_json=json.dumps({"nota": puntaje, "resultado": data.resultado,
-                                      "motivo": evaluacion.motivo_recalificacion if anterior else None}, ensure_ascii=False)
-    ))
+    # Auditoría (una por evaluación guardada)
+    for insc, ev, _, _, _, anterior in resultados:
+        db.refresh(ev)
+        datos = {"nota": puntaje, "resultado": data.resultado, "motivo": motivo if anterior else None}
+        if grupo:
+            datos["grupo"] = grupo.nombre
+        db.add(RegistroAuditoria(
+            usuario_id=current_user.id,
+            accion="RECALIFICAR_EVIDENCIA" if anterior else "EVALUAR_EVIDENCIA",
+            entidad="EVALUACION_EVIDENCIA",
+            entidad_id=str(ev.id),
+            datos_anteriores_json=json.dumps(anterior) if anterior else None,
+            datos_nuevos_json=json.dumps(datos, ensure_ascii=False)
+        ))
     db.commit()
 
     # Una evidencia aprobada o rechazada cambia el riesgo del postulante
-    evaluate_applicant_risk(db, inscripcion.id)
-    db.refresh(evaluacion)
-    correo_evidencia_evaluada(db, inscripcion, evaluacion)
-    for asig_id in certificados_nuevos:
-        correo_certificado_emitido(db, db.query(AsignacionCurso).get(asig_id))
-    if acaba_de_aprobar:
-        correo_proceso_aprobado(db, inscripcion)
-    if motivo_no_aprobado:
-        correo_no_aprobado_por_intentos(db, inscripcion, motivo_no_aprobado)
+    for insc, ev, aprobo, no_aprobado, nuevos, _ in resultados:
+        evaluate_applicant_risk(db, insc.id)
+        db.refresh(ev)
+        correo_evidencia_evaluada(db, insc, ev, grupo.nombre if grupo else None)
+        for asig_id in nuevos:
+            correo_certificado_emitido(db, db.get(AsignacionCurso, asig_id))
+        if aprobo:
+            correo_proceso_aprobado(db, insc)
+        if no_aprobado:
+            correo_no_aprobado_por_intentos(db, insc, no_aprobado)
+    evaluacion = resultados[0][1]
     db.refresh(evaluacion)
 
     return EvaluationOut(

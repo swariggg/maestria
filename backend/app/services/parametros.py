@@ -23,6 +23,8 @@ PARAMETROS = {
                           "Puntos estándar de una asignación (el tutor puede ajustarlo en cada actividad)", "CALIFICACION", 1, 100),
     "PUNTOS_PRUEBA": ("int", lambda: 6,
                       "Puntos estándar de una prueba o evaluación", "CALIFICACION", 1, 100),
+    "INTEGRANTES_POR_GRUPO": ("int", lambda: 3,
+                              "Máximo de personas en cada grupo de las actividades grupales", "CALIFICACION", 2, 10),
     "DIAS_RECORDATORIO": ("lista", lambda: "15,10,5,3,1",
                           "Días antes del vencimiento en que se envía un recordatorio (aviso en la app)", "NOTIFICACIONES", 1, 60),
 }
