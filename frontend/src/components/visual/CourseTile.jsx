@@ -6,13 +6,11 @@ export default function CourseTile({ curso, selected, onClick, extra, children }
   const paleta = paletaDelCurso(curso);
   return (
     <div
-      role="button"
-      tabIndex={0}
       onClick={onClick}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick?.(); } }}
       className={`course-tile tone-${paleta} ${selected ? 'selected' : ''}`}
-      aria-pressed={selected}
     >
+      {/* Botón que cubre la tarjeta: se alcanza con teclado y no queda dentro de otro control (el de editar es aparte) */}
+      <button type="button" className="ct-hit" aria-pressed={!!selected} aria-label={`Abrir el curso ${curso.nombre}`} onClick={(e) => { e.stopPropagation(); onClick?.(); }} />
       <svg className="ct-shapes" viewBox="0 0 200 140" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
         <circle cx="170" cy="22" r="34" className="sh-a" />
         <path d="M110 150 C 120 90, 170 120, 160 70 S 210 40, 220 60" className="sh-b" />

@@ -71,3 +71,9 @@
 }
 @media (max-width: 900px) { .lg-henry { top: -64px; right: 16px; } .lg-henry, .lg-henry svg { width: 76px !important; height: 88px !important; } }
 @media (prefers-reduced-motion: reduce) { .lg-bg, .lg-card, .lg-henry { animation: none; } }
+
+/* Contraste (WCAG AA): la tarjeta de vidrio se oscurece para que el texto se lea sobre cualquier parte de la foto */
+.lg-card { background: rgba(8, 20, 48, 0.72); }
+.lg-lead { color: rgba(255, 255, 255, 0.94); }
+.lg-card .form-label { color: #FFFFFF; }
+.lg-card .form-input::placeholder { color: #D5DAE4; }

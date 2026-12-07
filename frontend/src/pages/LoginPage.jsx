@@ -56,7 +56,7 @@ export default function LoginPage({ onLoginSuccess, onShowRegister }) {
           <span className="lg-kicker">Posgrado UIDE</span>
           <h2>¿Olvidaste tu contraseña?</h2>
           <p className="lg-lead">
-            Escribe tu correo. La app avisa al administrador, que te entregará una contraseña temporal por un canal seguro
+            Escribe tu correo. La app avisa al administrador, que te entregará una contraseña temporal
             y la cambiarás al entrar.
           </p>
 
