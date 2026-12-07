@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { ShieldAlert, RefreshCw, CheckCircle, Forward } from 'lucide-react';
+import { RefreshCw, CheckCircle, Forward } from 'lucide-react';
 import { api } from '../services/api';
 import Badge from '../components/Badge';
 import Modal from '../components/Modal';
+import HenryAviso from '../components/henry/HenryAviso';
 
 const TIPO_TEXTO = {
   INACTIVIDAD: 'Inactividad',
@@ -127,6 +128,15 @@ export default function AlertsPage({ user }) {
         </div>
       )}
 
+      {!loading && altas > 0 && (
+        <HenryAviso estado="preocupado" titulo={(() => {
+          const n = new Set(abiertas.filter((a) => a.nivel_riesgo === 'ALTO').map((a) => a.inscripcion_id)).size;
+          return n === 1 ? 'Henry está preocupado por un postulante en riesgo alto' : `Henry está preocupado por ${n} postulantes en riesgo alto`;
+        })()}>
+          Conviene contactarlos hoy y registrar el seguimiento.
+        </HenryAviso>
+      )}
+
       <div className="grid-cols-4" style={{ marginBottom: '24px' }}>
         <div className="card">
           <small style={{ color: 'var(--text-sec)', fontWeight: 600 }}>ALERTAS ABIERTAS</small>
@@ -150,9 +160,8 @@ export default function AlertsPage({ user }) {
         {loading ? (
           <div style={{ padding: '40px', textAlign: 'center' }}>Cargando alertas...</div>
         ) : alerts.length === 0 ? (
-          <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-sec)' }}>
-            <ShieldAlert size={28} style={{ marginBottom: '8px' }} />
-            <div>No hay alertas abiertas para sus postulantes.</div>
+          <div style={{ padding: '24px', color: 'var(--text-sec)' }}>
+            <HenryAviso estado="feliz" compacto titulo="Todo en orden">No hay alertas abiertas para sus postulantes.</HenryAviso>
           </div>
         ) : (
           <div className="table-responsive" style={{ border: 'none' }}>

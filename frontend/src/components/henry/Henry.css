@@ -1,0 +1,195 @@
+/* Henry, la mascota de la UIDE: poses y animaciones */
+.henry { display: inline-block; line-height: 0; flex-shrink: 0; }
+.henry svg { display: block; overflow: visible; }
+
+/* Cada parte gira o salta desde su propio punto de apoyo */
+.henry .h-cuerpo { transform-box: fill-box; transform-origin: 50% 100%; }
+.henry .h-sombra { transform-box: fill-box; transform-origin: 50% 50%; }
+.henry .h-cabeza { transform-box: fill-box; transform-origin: 50% 85%; }
+.henry .h-brazo { transform-box: fill-box; transform-origin: 50% 6px; transition: transform 0.35s ease; }
+.henry .h-cresta { transform-box: fill-box; transform-origin: 50% 100%; }
+.henry .h-ojos { transform-box: fill-box; transform-origin: 50% 50%; }
+.henry .h-gafas { transition: transform 0.35s ease; }
+
+/* Brazos abajo, un poco abiertos */
+.henry .h-brazo-izq { transform: rotate(16deg); }
+.henry .h-brazo-der { transform: rotate(-16deg); }
+
+/* Todos parpadean de vez en cuando */
+.henry-feliz .h-ojos, .henry-saludando .h-ojos, .henry-animando .h-ojos { animation: henry-parpadeo 4.6s infinite; }
+
+/* ---------- feliz: respira y mueve la cresta ---------- */
+.henry-feliz .h-cuerpo { animation: henry-respira 3.2s ease-in-out infinite; }
+.henry-feliz .h-cresta { animation: henry-cresta 3.2s ease-in-out infinite; }
+
+/* ---------- saludando: mueve la mano derecha ---------- */
+.henry-saludando .h-brazo-der { animation: henry-saluda 1.1s ease-in-out infinite; }
+.henry-saludando .h-cuerpo { animation: henry-respira 3.2s ease-in-out infinite; }
+.henry-saludando .h-cabeza { animation: henry-ladea 2.2s ease-in-out infinite; }
+
+/* ---------- animando: salta con pompones ---------- */
+.henry-animando .h-cuerpo { animation: henry-salto 1.6s cubic-bezier(0.3, 0, 0.3, 1) infinite; }
+.henry-animando .h-sombra { animation: henry-sombra 1.6s cubic-bezier(0.3, 0, 0.3, 1) infinite; }
+.henry-animando .h-brazo-izq { animation: henry-pompon-izq 0.8s ease-in-out infinite; }
+.henry-animando .h-brazo-der { animation: henry-pompon-der 0.8s ease-in-out infinite; }
+.henry-animando .h-cresta { animation: henry-cresta 0.8s ease-in-out infinite; }
+
+/* ---------- celebrando: brazos arriba, salto y confeti ---------- */
+.henry-celebrando .h-brazo-izq { transform: rotate(150deg); }
+.henry-celebrando .h-brazo-der { transform: rotate(-150deg); }
+.henry-celebrando .h-cuerpo { animation: henry-salto 1.2s cubic-bezier(0.3, 0, 0.3, 1) infinite; }
+.henry-celebrando .h-sombra { animation: henry-sombra 1.2s cubic-bezier(0.3, 0, 0.3, 1) infinite; }
+.henry-celebrando .h-confeti rect { transform-box: fill-box; transform-origin: 50% 50%; animation: henry-confeti 1.6s ease-in infinite; }
+
+/* ---------- preocupado: tiembla, parpadea y suda ---------- */
+.henry-preocupado .h-cabeza { animation: henry-tiembla 0.5s ease-in-out infinite; }
+.henry-preocupado .h-ojos { animation: henry-parpadeo 3s infinite; }
+.henry-preocupado .h-sudor { animation: henry-sudor 1.8s ease-in infinite; }
+.henry-preocupado .h-brazo-izq { transform: rotate(34deg); }
+.henry-preocupado .h-brazo-der { transform: rotate(-34deg); }
+
+@keyframes henry-respira {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.015, 1.025); }
+}
+@keyframes henry-cresta {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(4deg); }
+}
+@keyframes henry-saluda {
+  0%, 100% { transform: rotate(-140deg); }
+  50% { transform: rotate(-170deg); }
+}
+@keyframes henry-ladea {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-4deg); }
+}
+@keyframes henry-salto {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  12% { transform: translateY(0) scale(1.07, 0.9); }
+  40% { transform: translateY(-34px) scale(0.96, 1.05); }
+  62% { transform: translateY(0) scale(1.05, 0.93); }
+  76% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes henry-sombra {
+  0%, 100% { transform: scale(1); opacity: 0.14; }
+  40% { transform: scale(0.6); opacity: 0.07; }
+  62% { transform: scale(1.05); opacity: 0.16; }
+}
+@keyframes henry-pompon-izq {
+  0%, 100% { transform: rotate(135deg); }
+  50% { transform: rotate(165deg); }
+}
+@keyframes henry-pompon-der {
+  0%, 100% { transform: rotate(-165deg); }
+  50% { transform: rotate(-135deg); }
+}
+@keyframes henry-confeti {
+  0% { transform: translateY(-10px) rotate(0deg); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translateY(40px) rotate(220deg); opacity: 0; }
+}
+@keyframes henry-tiembla {
+  0%, 100% { transform: rotate(-2.5deg); }
+  50% { transform: rotate(2.5deg); }
+}
+@keyframes henry-parpadeo {
+  0%, 44%, 50%, 100% { transform: scaleY(1); }
+  47% { transform: scaleY(0.1); }
+}
+@keyframes henry-sudor {
+  0% { transform: translateY(-4px); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: translateY(14px); opacity: 0; }
+}
+
+/* Quien prefiere menos movimiento ve a Henry quieto (las poses se mantienen) */
+@media (prefers-reduced-motion: reduce) {
+  .henry *, .henry *::before, .henry *::after { animation: none !important; transition: none !important; }
+  .henry-animando .h-brazo-izq { transform: rotate(150deg); }
+  .henry-animando .h-brazo-der { transform: rotate(-150deg); }
+  .henry-saludando .h-brazo-der { transform: rotate(-150deg); }
+  .henry-preocupado .h-sudor { opacity: 1; }
+}
+
+/* ---------- Henry acompañando al postulante desde el costado ---------- */
+.henry-companero {
+  position: fixed; right: 14px; bottom: 10px; z-index: 700;
+  display: flex; align-items: flex-end; gap: 6px; pointer-events: none;
+  animation: henry-entra 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.henry-companero > * { pointer-events: auto; }
+.henry-boton { background: none; border: none; padding: 0; cursor: pointer; border-radius: 50%; filter: drop-shadow(0 6px 10px rgba(0, 45, 114, 0.18)); }
+.henry-boton:focus-visible { outline: 3px solid var(--color-gold); outline-offset: 4px; }
+.henry-companero.en-pausa .henry-preocupado .h-cabeza { animation: none; }
+
+.henry-globo {
+  position: relative; max-width: 260px; margin-bottom: 70px; padding: 12px 14px 10px; border-radius: 18px 18px 4px 18px;
+  background: var(--surface-card); color: var(--text-main); border: 2px solid var(--color-navy);
+  box-shadow: var(--shadow-hover); font-size: 0.9rem; line-height: 1.35; animation: henry-globo 0.35s ease-out both;
+}
+.henry-globo.es-preocupado { border-color: var(--color-uide); }
+.henry-globo p { margin: 0 18px 8px 0; font-weight: 600; }
+.henry-globo-cerrar { position: absolute; top: 6px; right: 6px; border: none; background: none; color: var(--text-sec); cursor: pointer; padding: 2px; border-radius: 50%; display: inline-flex; }
+.henry-globo-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.henry-globo-ir { display: inline-flex; align-items: center; gap: 2px; border: none; border-radius: 999px; padding: 5px 12px; background: var(--color-uide); color: #FFFFFF; font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+.henry-globo-esconder { border: none; background: none; padding: 0; font: inherit; font-size: 0.78rem; color: var(--text-sec); text-decoration: underline; cursor: pointer; }
+
+/* Escondido: solo asoma la cabeza por el borde de la ventana */
+.henry-asomado {
+  position: fixed; right: -14px; bottom: 90px; z-index: 700; border: none; cursor: pointer;
+  background: var(--surface-card); border-radius: 30px 0 0 30px; padding: 6px 20px 4px 8px;
+  box-shadow: var(--shadow-hover); transition: right 0.25s ease;
+}
+.henry-asomado:hover, .henry-asomado:focus-visible { right: 0; }
+
+@keyframes henry-entra {
+  from { transform: translateX(140%) rotate(12deg); }
+  to { transform: none; }
+}
+@keyframes henry-globo {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 900px) {
+  /* En móvil la navegación es una barra inferior: Henry se sienta encima */
+  .henry-companero { right: 8px; bottom: 82px; }
+  .henry-asomado { bottom: 150px; }
+}
+@media (max-width: 640px) {
+  .henry-companero .henry, .henry-companero .henry svg { width: 64px !important; height: 74px !important; }
+  .henry-globo { max-width: calc(100vw - 96px); margin-bottom: 50px; font-size: 0.85rem; }
+}
+
+/* ---------- Henry dentro de una pantalla (avisos y estados vacíos) ---------- */
+.henry-aviso {
+  display: flex; align-items: center; gap: 16px; padding: 12px 18px 12px 10px; border-radius: 20px; margin-bottom: 18px;
+  background: var(--surface-card); border: 1px solid var(--border-light); box-shadow: var(--shadow-soft);
+  border-left: 5px solid var(--aviso-color, var(--color-navy));
+}
+.henry-aviso.tono-preocupado { --aviso-color: var(--color-uide); background: var(--tint-red); }
+.henry-aviso.tono-celebrando { --aviso-color: var(--color-gold); background: var(--tint-cream); }
+.henry-aviso.tono-feliz { --aviso-color: var(--status-success-text); }
+.henry-aviso-texto { flex: 1; min-width: 0; }
+.henry-aviso-texto strong { display: block; color: var(--color-navy); font-size: 1rem; }
+.henry-aviso-texto span { color: var(--text-sec); font-size: 0.9rem; }
+@media (max-width: 640px) {
+  .henry-aviso { flex-wrap: wrap; gap: 10px 12px; padding: 12px 14px 12px 8px; }
+  .henry-aviso-texto { flex: 1 1 160px; }
+  .henry-aviso > .btn { flex: 1 1 100%; justify-content: center; }
+  .henry-aviso .henry, .henry-aviso .henry svg { width: 62px !important; height: 71px !important; }
+}
+.henry-aviso.compacto { box-shadow: none; border: none; background: transparent; padding: 8px 0; margin: 0; justify-content: center; }
+.henry-aviso.compacto .henry-aviso-texto { flex: 0 1 auto; }
+
+/* Cabecita preocupada en la esquina de una tarjeta con riesgo */
+.henry-esquina { animation: henry-asoma 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes henry-asoma {
+  from { transform: translateY(10px) scale(0.6); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .henry-companero, .henry-globo, .henry-esquina { animation: none; }
+}

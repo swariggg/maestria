@@ -3,6 +3,8 @@ import {
   KanbanSquare, CalendarDays, AlertTriangle, CheckCircle2, Clock, RotateCcw, XCircle, Lock, Circle, ChevronLeft, ChevronRight, Upload,
 } from 'lucide-react';
 import { api } from '../services/api';
+import Henry from '../components/henry/Henry';
+import HenryAviso from '../components/henry/HenryAviso';
 import './BoardPage.css';
 
 // Colores de la marca UIDE para distinguir cada curso
@@ -103,6 +105,8 @@ export default function BoardPage({ onNavigate }) {
 
   const hoy = new Date(datos.hoy);
   const irAEntregar = () => onNavigate && onNavigate('evidences');
+  const vencidas = datos.actividades.filter((a) => a.estado === 'VENCIDA').length;
+  const todoAprobado = datos.resumen.total > 0 && datos.resumen.aprobadas === datos.resumen.total;
 
   const Tarjeta = ({ a }) => {
     const est = ESTADOS[a.estado] || ESTADOS.PENDIENTE;
@@ -113,7 +117,10 @@ export default function BoardPage({ onNavigate }) {
         title="Ir a Evidencias para entregar o ver la calificación">
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
           <span className="kc-title">{a.titulo}</span>
-          {a.vence_pronto && <AlertTriangle size={17} color="var(--status-danger-text)" aria-label="Vence pronto" style={{ flexShrink: 0 }} />}
+          {(a.vence_pronto || a.estado === 'VENCIDA') && (
+            <Henry estado="preocupado" soloCabeza size={38} className="henry-esquina"
+              titulo={a.estado === 'VENCIDA' ? 'Henry está preocupado: la actividad venció' : 'Henry está preocupado: vence pronto'} />
+          )}
         </div>
         <div className="kc-meta">
           {agrupar === 'estado' && <>{cursoDe(a.curso_id).codigo} · </>}{TIPOS[a.tipo] || a.tipo} · {a.ponderacion} pts{a.nota != null && <> · nota {a.nota}</>}
@@ -175,6 +182,19 @@ export default function BoardPage({ onNavigate }) {
           {datos.resumen.vencen_pronto > 0 && <> · <strong style={{ color: 'var(--status-danger-text)' }}>{datos.resumen.vencen_pronto} vence(n) en {datos.dias_alerta} días o menos</strong></>}
         </p>
       </div>
+
+      {(datos.resumen.vencen_pronto > 0 || vencidas > 0) && (
+        <HenryAviso estado="preocupado" titulo={vencidas > 0 ? 'Henry está preocupado por ti' : '¡Ojo! Se acerca una fecha límite'}
+          accion={<button type="button" className="btn btn-primary" onClick={irAEntregar}><Upload size={15} /> <span>Entregar ahora</span></button>}>
+          {vencidas > 0 && <>{vencidas === 1 ? 'Una actividad venció' : `${vencidas} actividades vencieron`} sin entrega; escríbele a tu tutor para ver cómo seguir. </>}
+          {datos.resumen.vencen_pronto > 0 && <>{datos.resumen.vencen_pronto === 1 ? 'Una actividad vence' : `${datos.resumen.vencen_pronto} actividades vencen`} en {datos.dias_alerta} días o menos. ¡Tú puedes!</>}
+        </HenryAviso>
+      )}
+      {todoAprobado && (
+        <HenryAviso estado="celebrando" titulo="¡Aprobaste todas tus actividades!">
+          Henry está orgulloso de ti. Revisa tus certificados en la sección Certificados.
+        </HenryAviso>
+      )}
 
       <div className="board-toolbar">
         <div className="board-switch" role="tablist">

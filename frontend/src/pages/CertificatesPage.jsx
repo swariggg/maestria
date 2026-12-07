@@ -4,6 +4,7 @@ import { api } from '../services/api';
 import { saveBlob } from '../utils/download';
 import Badge from '../components/Badge';
 import Modal from '../components/Modal';
+import HenryAviso from '../components/henry/HenryAviso';
 
 const ESTADO = {
   PENDIENTE: { type: 'PENDIENTE', text: 'Esperando verificación del tutor' },
@@ -114,6 +115,11 @@ export default function CertificatesPage({ user }) {
           {inscripciones.length === 0 && <div className="card" style={{ padding: '24px' }}>Todavía no tiene una inscripción vigente.</div>}
           {datos && (
             <>
+              {datos.total_cursos > 0 && datos.certificados_aprobados === datos.total_cursos && (
+                <HenryAviso estado="celebrando" titulo="¡Tienes todos tus certificados!">
+                  Henry celebra contigo: completaste el preparatorio de {datos.programa}.
+                </HenryAviso>
+              )}
               <BarraMaestria porcentaje={datos.porcentaje_maestria} aprobados={datos.certificados_aprobados} total={datos.total_cursos} />
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '14px' }}>
                 {datos.cursos.map((c) => (
@@ -148,7 +154,7 @@ export default function CertificatesPage({ user }) {
       {!esPostulante && (
         <div className="card" style={{ padding: '20px' }}>
           {pendientes.length === 0 ? (
-            <p style={{ color: 'var(--text-sec)' }}>No hay certificados esperando su verificación.</p>
+            <HenryAviso estado="feliz" compacto titulo="Al día">No hay certificados esperando su verificación.</HenryAviso>
           ) : (
             <div className="table-responsive" style={{ border: 'none' }}>
               <table className="table">
