@@ -69,3 +69,19 @@
   .ent-fila-cuerpo { padding: 4px 14px 18px; }
   .ap-title { font-size: 1.25rem; }
 }
+
+/* Página de la actividad (se llega desde el dashboard) */
+.ap-volver { margin-bottom: 14px; padding: 6px 14px; }
+.ap-curso { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-sec); margin-bottom: 10px; }
+.ap-pagina { padding: 28px 32px; }
+@media (max-width: 700px) { .ap-pagina { padding: 18px 16px; } }
+
+/* Filas del dashboard que abren una actividad */
+.fila-actividad { cursor: pointer; }
+.fila-actividad:hover td, .fila-actividad:focus-visible td { background: var(--surface-muted); }
+.fila-actividad:focus-visible { outline: 2px solid var(--color-uide); outline-offset: -2px; }
+.fila-actividad .abrir-act { color: var(--color-uide); font-weight: 700; font-size: 0.8rem; white-space: nowrap; }
+.cal-actividad { cursor: pointer; border-radius: 10px; margin: -4px; padding: 4px; }
+.cal-actividad:hover, .cal-actividad:focus-visible { background: var(--surface-muted); }
+.cal-actividad:focus-visible { outline: 2px solid var(--color-uide); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

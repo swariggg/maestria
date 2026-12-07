@@ -45,3 +45,8 @@
 .due-card { border-left: 4px solid var(--item-color); background: var(--item-tint); border-radius: 10px; padding: 8px 12px; margin-top: 6px; font-size: 0.82rem; }
 .due-card .dc-course { font-size: 0.7rem; text-transform: uppercase; color: var(--text-sec); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .due-card .dc-title { color: var(--item-color); font-weight: 700; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Avance general arriba del tablero */
+.board-avance { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; align-items: center; margin-bottom: 20px; }
+@media (max-width: 700px) { .board-avance { grid-template-columns: 1fr; } }
+.board-avance .ring-legend { flex-direction: column; align-items: flex-start; justify-content: flex-start; font-size: 0.9rem; margin: 0; gap: 8px; }

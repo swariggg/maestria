@@ -49,7 +49,7 @@ export function situacionDeHenry(tablero) {
   if (pronto.length) {
     const a = pronto[0];
     return {
-      clave: `pronto-${pronto.map((x) => x.id).join('-')}`, estado: 'preocupado', accion: { texto: 'Entregar ahora', destino: 'evidences' },
+      clave: `pronto-${pronto.map((x) => x.id).join('-')}`, estado: 'preocupado', accion: { texto: 'Entregar ahora', destino: 'board' },
       textos: [pronto.length === 1
         ? `¡Ojo! «${a.titulo}» ${cuando(a)}. ¡Tú puedes!`
         : `¡Ojo! Tienes ${pronto.length} actividades por vencer. La primera, «${a.titulo}», ${cuando(a)}.`],
@@ -58,7 +58,7 @@ export function situacionDeHenry(tablero) {
   const corregir = actividades.filter((a) => a.estado === 'POR_CORREGIR');
   if (corregir.length) {
     return {
-      clave: `corregir-${corregir.map((a) => a.id).join('-')}`, estado: 'animando', accion: { texto: 'Ver la corrección', destino: 'evidences' },
+      clave: `corregir-${corregir.map((a) => a.id).join('-')}`, estado: 'animando', accion: { texto: 'Ver la corrección', destino: 'board' },
       textos: [`Tu tutor te pidió corregir «${corregir[0].titulo}». ¡Ya casi lo tienes!`, ...FRASES],
     };
   }
@@ -134,7 +134,7 @@ export default function HenryCompanero({ activeTab, onNavigate, rol = 'POSTULANT
   // La primera vez que aparece cada situación, Henry la cuenta solo
   useEffect(() => {
     if (!tablero || escondido) return;
-    if (leerSesion('henry_visto') === situacion.clave || activeTab === pantallaPropia) return;
+    if (leerSesion('henry_visto') === situacion.clave || activeTab === pantallaPropia || activeTab === 'actividad') return;
     guardarSesion('henry_visto', situacion.clave);
     const t = setTimeout(() => mostrarGlobo(situacion.estado === 'preocupado' ? 12 : 8), 1200);
     return () => clearTimeout(t);
@@ -158,8 +158,9 @@ export default function HenryCompanero({ activeTab, onNavigate, rol = 'POSTULANT
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // En "Mis actividades" (o en "Alertas", para el equipo) el aviso ya está en la página
-  useEffect(() => { if (activeTab === pantallaPropia) setGlobo(false); }, [activeTab, pantallaPropia]);
+  // En "Mis actividades" (o en "Alertas", para el equipo) el aviso ya está en la página; y en la página de
+  // una actividad no se atraviesa el globo sobre el botón de entregar (solo reacciona cuando se entrega)
+  useEffect(() => { if (activeTab === pantallaPropia || activeTab === 'actividad') setGlobo(false); }, [activeTab, pantallaPropia]);
 
   // Se mueve a ratos (no todo el tiempo, para no distraer)
   useEffect(() => {

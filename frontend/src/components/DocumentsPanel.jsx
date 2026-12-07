@@ -3,6 +3,7 @@ import { Upload, Download, CheckCircle, FileText, RotateCcw } from 'lucide-react
 import { api } from '../services/api';
 import { saveBlob } from '../utils/download';
 import Badge from './Badge';
+import { SkeletonDocumentos } from './Skeleton';
 
 const ESTADO_TEXTO = {
   SIN_CARGAR: 'Sin cargar',
@@ -100,7 +101,7 @@ export default function DocumentsPanel({ inscripcionId, modo = 'postulante', onC
   };
 
   if (error) return <div className="notice-danger">{error}</div>;
-  if (!data) return <div style={{ padding: '20px', textAlign: 'center' }}>Cargando documentos...</div>;
+  if (!data) return <SkeletonDocumentos />;
 
   const obligatorios = data.requisitos.filter((r) => r.es_obligatorio);
   const aprobados = obligatorios.filter((r) => r.estado === 'APROBADO').length;
@@ -131,7 +132,8 @@ export default function DocumentsPanel({ inscripcionId, modo = 'postulante', onC
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           {data.requisitos.map((req) => {
             const doc = req.documento;
-            const subida = req.estado_subida || {};
+            // El servidor manda puede_subir, motivo_bloqueo e intentos junto al requisito
+            const subida = req.estado_subida || req;
             const puedeSubir = modo === 'postulante' && subida.puede_subir;
             const puedeRevisar = modo === 'revision' && rolRevisa && doc && doc.estado_revision === 'PENDIENTE' && data.puede_subir;
             const puedeReabrir = modo === 'revision' && rolRevisa && doc && ['APROBADO', 'RECHAZADO'].includes(doc.estado_revision) && data.puede_subir;

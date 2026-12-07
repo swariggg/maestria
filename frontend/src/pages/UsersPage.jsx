@@ -241,7 +241,7 @@ export default function UsersPage({ user }) {
 
             {modal.tipo === 'password' && (
               <>
-                <p style={{ marginBottom: '12px', color: 'var(--text-sec)' }}>Contraseña temporal para <strong>{modal.usuario.nombre_completo}</strong>. Entréguesela por un canal seguro; deberá cambiarla al entrar. Use al menos 8 caracteres con letras y números.</p>
+                <p style={{ marginBottom: '12px', color: 'var(--text-sec)' }}>Contraseña temporal para <strong>{modal.usuario.nombre_completo}</strong>. Entréguesela de forma privada; deberá cambiarla al entrar. Use al menos 8 caracteres con letras y números.</p>
                 <div className="form-group">
                   <label className="form-label">Nueva contraseña</label>
                   <input type="password" className="form-input" value={form.password} onChange={setField('password')} minLength={8} required />

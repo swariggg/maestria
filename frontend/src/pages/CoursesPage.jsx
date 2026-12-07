@@ -9,6 +9,7 @@ import RequirementsManager from '../components/RequirementsManager';
 import { RubricEditor, MaterialsPanel } from '../components/CourseExtras';
 import TutorCard from '../components/TutorCard';
 import GruposCurso from '../components/GruposCurso';
+import { Skeleton, SkeletonTiles, SkeletonTable } from '../components/Skeleton';
 
 const FLUJO_ESTADOS = ['PLANIFICADA', 'ABIERTA', 'EN_CURSO', 'CERRADA', 'FINALIZADA'];
 const ETIQUETA_ESTADO = {
@@ -504,7 +505,7 @@ export default function CoursesPage({ user, destino = null }) {
           <h1>{esPostulante ? 'Mis cursos preparatorios' : 'Programas de Maestría y Cursos Preparatorios'}</h1>
           <p style={{ color: 'var(--text-sec)' }}>
             {esPostulante
-              ? (miMaestria ? <>Maestría: <strong style={{ color: 'var(--color-uide)' }}>{miMaestria.nombre}</strong>. Entre a un curso para ver sus actividades.</> : 'Aún no está inscrito en una maestría.')
+              ? (loading ? <Skeleton w={380} h={14} inline /> : miMaestria ? <>Maestría: <strong style={{ color: 'var(--color-uide)' }}>{miMaestria.nombre}</strong>. Entre a un curso para ver sus actividades.</> : 'Aún no está inscrito en una maestría.')
               : 'Estructuración curricular, actividades de nivelación y control de ponderaciones.'}
           </p>
         </div>
@@ -557,6 +558,18 @@ export default function CoursesPage({ user, destino = null }) {
           <p style={{ color: 'var(--text-sec)' }}>
             {canManage ? 'Aún no hay programas. Cree el primero con "Nuevo Programa".' : 'No hay programas disponibles.'}
           </p>
+        </div>
+      ) : loading ? (
+        <div style={{ display: 'grid', gap: '16px', marginBottom: '28px' }}>
+          {[0, 1].map((i) => (
+            <div key={i} className="card">
+              <div style={{ display: 'flex', gap: '14px', alignItems: 'center' }}>
+                <Skeleton w={44} h={44} r={14} />
+                <div style={{ flex: 1 }}><Skeleton w="35%" h={18} style={{ marginBottom: 8 }} /><Skeleton w="55%" h={12} /></div>
+              </div>
+              <div style={{ marginTop: 16 }}><Skeleton h={54} r={14} /></div>
+            </div>
+          ))}
         </div>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: canManage ? '1fr' : 'repeat(auto-fill, minmax(280px, 1fr))', gap: '16px', marginBottom: '28px' }}>
@@ -680,7 +693,7 @@ export default function CoursesPage({ user, destino = null }) {
           </h3>
 
           {loading ? (
-            <p>Cargando cursos...</p>
+            <SkeletonTiles n={3} />
           ) : courses.length === 0 ? (
             <div className="card"><small>{canManage ? 'Aún no hay cursos. Use "Nuevo curso" en una convocatoria.' : 'No tiene cursos asignados.'}</small></div>
           ) : (
@@ -721,6 +734,13 @@ export default function CoursesPage({ user, destino = null }) {
         {canManage && selectedCourse && <CourseBanner curso={selectedCourse} convocatoria={convDeCurso(selectedCourse)} />}
 
         {/* Detalle de Actividades y Ponderación */}
+        {loading ? (
+          <div className="card" style={{ padding: '24px' }}>
+            <h3>Actividades</h3>
+            <small style={{ color: 'var(--text-sec)' }}>Seleccione un curso para ver sus actividades.</small>
+            <div style={{ marginTop: 16 }}><SkeletonTable cols={5} rows={3} /></div>
+          </div>
+        ) : (
         <div className="card" style={{ padding: '24px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
             <div>
@@ -799,6 +819,7 @@ export default function CoursesPage({ user, destino = null }) {
             </div>
           )}
         </div>
+        )}
       </div>
 
       {selectedCourse && <TutorCard cursoId={selectedCourse.id} />}

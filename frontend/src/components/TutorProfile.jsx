@@ -3,6 +3,7 @@ import { UserRound, Save, Eye } from 'lucide-react';
 import { api } from '../services/api';
 import ProfilePhoto from './ProfilePhoto';
 import { TutorContact } from './TutorCard';
+import { Cargando, SkeletonCampos } from './Skeleton';
 
 const CAMPOS = [
   { campo: 'especialidad', label: 'Especialidad *', placeholder: 'Inteligencia Artificial' },
@@ -40,7 +41,7 @@ export default function TutorProfile({ user }) {
     }
   };
 
-  if (!form) return <div style={{ textAlign: 'center', padding: '60px' }}>{message ? message.text : 'Cargando perfil...'}</div>;
+  if (!form) return message ? <div className="notice-danger">{message.text}</div> : <Cargando etiqueta="Cargando el perfil…"><div className="card"><SkeletonCampos n={8} /></div></Cargando>;
 
   return (
     <div>

@@ -5,6 +5,7 @@ import {
 import { api } from '../services/api';
 import HenryAviso from '../components/henry/HenryAviso';
 import Badge from '../components/Badge';
+import { SkeletonTable, SkeletonKpis } from '../components/Skeleton';
 
 const fecha = (f) => (f ? new Date(f).toLocaleString('es-EC', { dateStyle: 'short', timeStyle: 'short' }) : '-');
 
@@ -53,7 +54,7 @@ function SelectorDias({ dias, setDias, opciones }) {
 const INDICADORES = [
   { clave: 'intentos_fallidos', label: 'Intentos fallidos', icono: KeyRound, ayuda: 'Contraseña equivocada, correo que no existe o cuenta desactivada' },
   { clave: 'cuentas_bloqueadas', label: 'Cuentas bloqueadas', icono: Lock, ayuda: '5 intentos fallidos seguidos bloquean la cuenta 15 minutos' },
-  { clave: 'accesos_nuevos', label: 'Accesos desde un lugar nuevo', icono: MapPin, ayuda: 'Ciudad, red o navegador que la cuenta no había usado' },
+  { clave: 'accesos_nuevos', label: 'Accesos desde un lugar nuevo', icono: MapPin, ayuda: 'Red o navegador que la cuenta no había usado' },
   { clave: 'accesos_denegados', label: 'Accesos denegados', icono: Ban, ayuda: 'Pedidos a datos o acciones que su rol no permite' },
   { clave: 'cambios_sensibles', label: 'Cambios de administración', icono: UserCog, ayuda: 'Usuarios, permisos, contraseñas y parámetros' },
   { clave: 'inicios_sesion', label: 'Inicios de sesión correctos', icono: LogIn, ayuda: 'Como referencia del uso normal' },
@@ -116,7 +117,7 @@ function PanelSeguridad() {
       )}
 
       {!datos ? (
-        <div className="card" style={{ textAlign: 'center', padding: '40px' }}>{cargando ? 'Cargando...' : 'Sin datos.'}</div>
+        cargando ? <SkeletonKpis n={4} auto /> : <div className="card" style={{ textAlign: 'center', padding: '40px' }}>Sin datos.</div>
       ) : (
         <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '12px', marginBottom: '20px' }}>
@@ -261,7 +262,7 @@ function CambiosAdministracion() {
       </div>
       {error && <div className="notice-danger" style={{ margin: '0 20px 14px' }}>{error}</div>}
       {cargando ? (
-        <div style={{ padding: '30px', textAlign: 'center' }}>Cargando...</div>
+        <SkeletonTable cols={5} rows={5} />
       ) : filas.length === 0 ? (
         <div style={{ padding: '30px', textAlign: 'center', color: 'var(--text-sec)' }}>No hubo cambios en este periodo.</div>
       ) : (
@@ -342,7 +343,7 @@ function BitacoraCompleta() {
       </div>
       {error && <div className="notice-danger" style={{ margin: '0 20px 14px' }}>{error}</div>}
       {cargando && datos.registros.length === 0 ? (
-        <div style={{ padding: '30px', textAlign: 'center' }}>Cargando...</div>
+        <SkeletonTable cols={5} rows={5} />
       ) : datos.registros.length === 0 ? (
         <div style={{ padding: '30px', textAlign: 'center', color: 'var(--text-sec)' }}>No hay registros con esos filtros.</div>
       ) : (

@@ -3,6 +3,7 @@ import { AlertTriangle, CheckCircle2, Clock, RotateCcw, XCircle, Lock, Circle, M
 import { api } from '../services/api';
 import Badge from './Badge';
 import { SemaforoPunto } from './Semaforo';
+import { Cargando, SkeletonCampos } from './Skeleton';
 
 const ESTADOS = {
   PENDIENTE: { label: 'Por entregar', icon: Circle, color: 'var(--color-navy)' },
@@ -33,7 +34,7 @@ export default function ApplicantSheet({ inscripcionId }) {
   }, [inscripcionId]);
 
   if (error) return <div className="notice-danger">{error}</div>;
-  if (!ficha) return <div style={{ padding: '20px', textAlign: 'center' }}>Cargando ficha...</div>;
+  if (!ficha) return <Cargando etiqueta="Cargando la ficha…"><SkeletonCampos n={8} /></Cargando>;
 
   const p = ficha.postulante;
   const dato = (label, valor) => (

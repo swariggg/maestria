@@ -25,6 +25,7 @@ import HistoryTimeline from '../components/HistoryTimeline';
 import ApplicantSheet from '../components/ApplicantSheet';
 import { SemaforoPunto } from '../components/Semaforo';
 import { saveBlob } from '../utils/download';
+import { SkeletonTable, SkeletonCampos } from '../components/Skeleton';
 
 const MEDIOS = {
   TELEFONO: 'Llamada', CORREO: 'Correo', WHATSAPP: 'WhatsApp', TEAMS: 'Teams',
@@ -333,7 +334,7 @@ export default function ApplicantsPage({ user }) {
       {/* Tabla de Postulantes */}
       <div className="card" style={{ padding: '0', overflow: 'hidden' }}>
         {loading ? (
-          <div style={{ padding: '40px', textAlign: 'center' }}>Cargando registros...</div>
+          <SkeletonTable cols={7} rows={6} />
         ) : applicants.length === 0 ? (
           <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-sec)' }}>
             No se encontraron postulantes con los filtros seleccionados.
@@ -580,7 +581,7 @@ export default function ApplicantsPage({ user }) {
         wide
       >
         {!history ? (
-          <div style={{ padding: '20px', textAlign: 'center' }}>Cargando historial...</div>
+          <SkeletonCampos n={4} columnas={1} />
         ) : history.error ? (
           <div className="notice-danger">{history.error}</div>
         ) : (

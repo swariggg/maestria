@@ -83,9 +83,6 @@ export default function ReportsPage({ user }) {
     <div>
       <div style={{ marginBottom: '24px' }}>
         <h1>Generación y Exportación de Reportes</h1>
-        <p style={{ color: 'var(--text-sec)' }}>
-          Matrices consolidadas, informes individuales e informes de trazabilidad en PDF y Excel.
-        </p>
       </div>
 
       {message && (

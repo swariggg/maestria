@@ -13,7 +13,8 @@ const initialForm = {
   universidad_origen: '',
   password: '',
   confirmar: '',
-  acepta_datos: false
+  acepta_datos: false,
+  sitio_web: '' // campo trampa contra bots: está oculto y las personas no lo llenan
 };
 
 export default function RegisterPage({ onRegistered, onBack }) {
@@ -136,6 +137,10 @@ export default function RegisterPage({ onRegistered, onBack }) {
               <label className="form-label">Confirmar Contraseña *</label>
               <input type="password" name="confirmar" className="form-input" value={form.confirmar} onChange={handleChange} minLength={8} required />
             </div>
+          </div>
+
+          <div aria-hidden="true" style={{ position: 'absolute', left: '-10000px', width: 1, height: 1, overflow: 'hidden' }}>
+            <input type="text" name="sitio_web" tabIndex={-1} autoComplete="off" value={form.sitio_web} onChange={handleChange} />
           </div>
 
           <label style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', fontSize: '0.875rem', color: 'var(--text-sec)', margin: '4px 0 16px' }}>

@@ -4,6 +4,7 @@ import { api } from '../services/api';
 import Badge from '../components/Badge';
 import Modal from '../components/Modal';
 import HenryAviso from '../components/henry/HenryAviso';
+import { SkeletonTable } from '../components/Skeleton';
 
 const TIPO_TEXTO = {
   INACTIVIDAD: 'Inactividad',
@@ -158,7 +159,7 @@ export default function AlertsPage({ user }) {
 
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
         {loading ? (
-          <div style={{ padding: '40px', textAlign: 'center' }}>Cargando alertas...</div>
+          <SkeletonTable cols={6} rows={5} />
         ) : alerts.length === 0 ? (
           <div style={{ padding: '24px', color: 'var(--text-sec)' }}>
             <HenryAviso estado="feliz" compacto titulo="Todo en orden">No hay alertas abiertas para sus postulantes.</HenryAviso>

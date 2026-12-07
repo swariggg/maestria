@@ -6,6 +6,7 @@ import DocumentsPanel from '../components/DocumentsPanel';
 import ProfilePhoto from '../components/ProfilePhoto';
 import TutorProfile from '../components/TutorProfile';
 import CitySelect from '../components/CitySelect';
+import { SkeletonPerfil } from '../components/Skeleton';
 
 const CERRADAS = ['APROBADO', 'NO_APROBADO', 'RETIRADO'];
 
@@ -109,7 +110,17 @@ function ApplicantProfile({ user }) {
   };
 
   if (!form) {
-    return <div style={{ textAlign: 'center', padding: '60px' }}>{message ? message.text : 'Cargando perfil...'}</div>;
+    return (
+      <div>
+        <div style={{ marginBottom: '24px' }}>
+          <h1>Mi Perfil</h1>
+          <p style={{ color: 'var(--text-sec)' }}>
+            Complete sus datos personales y cargue los documentos que pide su convocatoria.
+          </p>
+        </div>
+        {message ? <div className="notice-danger">{message.text}</div> : <SkeletonPerfil />}
+      </div>
+    );
   }
 
   return (

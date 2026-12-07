@@ -4,6 +4,7 @@ import { ClipboardList, CalendarDays, BookOpen, Users, MonitorSmartphone } from 
 const MODALIDAD = { PRESENCIAL: 'Presencial', EN_LINEA: 'En línea', HIBRIDA: 'Híbrida' };
 import { api } from '../services/api';
 import Badge from '../components/Badge';
+import { Skeleton, Cargando, SkeletonTable } from '../components/Skeleton';
 
 export default function EnrollmentPage() {
   const [convocatorias, setConvocatorias] = useState([]);
@@ -47,7 +48,19 @@ export default function EnrollmentPage() {
   };
 
   if (loading) {
-    return <div style={{ textAlign: 'center', padding: '60px' }}>Cargando convocatorias...</div>;
+    return (
+      <div>
+        <div style={{ marginBottom: '24px' }}>
+          <h1>Inscripción a Programas de Maestría</h1>
+          <p style={{ color: 'var(--text-sec)' }}>
+            Seleccione una convocatoria abierta. Los cursos preparatorios se asignan automáticamente al inscribirse.
+          </p>
+        </div>
+        <Cargando etiqueta="Cargando convocatorias…">
+          <div className="card"><Skeleton w="40%" h={20} style={{ marginBottom: 14 }} /><SkeletonTable cols={5} rows={3} /></div>
+        </Cargando>
+      </div>
+    );
   }
 
   return (

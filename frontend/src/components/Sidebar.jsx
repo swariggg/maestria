@@ -26,7 +26,7 @@ export default function Sidebar({ user, activeTab, setActiveTab }) {
     { id: 'applicants', label: 'Postulantes', icon: Users, roles: ['ADMIN', 'COORDINADOR', 'TUTOR'] },
     { id: 'courses', label: 'Programas y Cursos', icon: BookOpen, roles: ['ADMIN', 'COORDINADOR', 'TUTOR', 'POSTULANTE'] },
     { id: 'alerts', label: 'Alertas', icon: ShieldAlert, roles: ['ADMIN', 'COORDINADOR', 'TUTOR'] },
-    { id: 'evidences', label: 'Evidencias', icon: FileCheck, roles: ['ADMIN', 'COORDINADOR', 'TUTOR', 'POSTULANTE'] },
+    { id: 'evidences', label: 'Evidencias', icon: FileCheck, roles: ['ADMIN', 'COORDINADOR', 'TUTOR'] },
     { id: 'certificates', label: 'Certificados', icon: Award, roles: ['ADMIN', 'COORDINADOR', 'TUTOR', 'POSTULANTE'] },
     { id: 'reports', label: 'Reportes y Matrices', icon: BarChart3, roles: ['ADMIN', 'COORDINADOR', 'TUTOR', 'POSTULANTE'] },
     { id: 'users', label: 'Usuarios', icon: UserCog, roles: ['ADMIN'] },

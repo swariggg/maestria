@@ -14,6 +14,7 @@ import { api } from '../services/api';
 import { avisarHenry } from '../components/henry/avisos';
 import Badge from '../components/Badge';
 import Modal from '../components/Modal';
+import { Skeleton, Cargando } from '../components/Skeleton';
 
 export default function EvidencesPage({ user, onIrACurso }) {
   const [activities, setActivities] = useState([]);
@@ -24,6 +25,7 @@ export default function EvidencesPage({ user, onIrACurso }) {
   const [selectedCourseId, setSelectedCourseId] = useState(null);
   const [evidenceData, setEvidenceData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [esperando, setEsperando] = useState(true); // hasta que llegan postulante, cursos, actividades y entrega
 
   // Modal Subida (Postulante)
   const [showUploadModal, setShowUploadModal] = useState(false);
@@ -66,9 +68,10 @@ export default function EvidencesPage({ user, onIrACurso }) {
       setApplicants(appList);
       if (appList.length > 0) {
         setSelectedInscId(appList[0].id);
-      }
+      } else setEsperando(false);
     } catch (err) {
       console.error(err);
+      setEsperando(false);
     } finally {
       setLoading(false);
     }
@@ -90,6 +93,7 @@ export default function EvidencesPage({ user, onIrACurso }) {
       console.error(err);
       setAvance(null);
       setSelectedCourseId(null);
+      setEsperando(false);
     }
   };
 
@@ -104,15 +108,17 @@ export default function EvidencesPage({ user, onIrACurso }) {
         setActivities([]);
         setSelectedAct(null);
         setEvidenceData(null);
+        setEsperando(false);
         return;
       }
       try {
         const actList = await api.getActivities(selectedCourseId);
         setActivities(actList);
         setSelectedAct(actList.length > 0 ? actList[0] : null);
-        if (actList.length === 0) setEvidenceData(null);
+        if (actList.length === 0) { setEvidenceData(null); setEsperando(false); }
       } catch (err) {
         console.error(err);
+        setEsperando(false);
       }
     };
     loadActivities();
@@ -126,6 +132,8 @@ export default function EvidencesPage({ user, onIrACurso }) {
     } catch (err) {
       console.error(err);
       setEvidenceData(null);
+    } finally {
+      setEsperando(false);
     }
   };
 
@@ -160,7 +168,7 @@ export default function EvidencesPage({ user, onIrACurso }) {
       await loadEvidence(selectedAct.id, selectedInscId);
       await loadAvance(selectedInscId, true);
       if (!avisarHenry({ estado: 'celebrando', texto: `¡Recibí tu entrega de «${selectedAct.titulo}»! Tu tutor ya fue avisado.` })) {
-        alert('Evidencia cargada exitosamente al repositorio privado.');
+        alert('Evidencia cargada con éxito.');
       }
     } catch (err) {
       setUploadError(err.message);
@@ -224,14 +232,40 @@ export default function EvidencesPage({ user, onIrACurso }) {
     }
   };
 
+  const encabezado = (
+    <div style={{ marginBottom: '24px' }}>
+      <h1>Gestión de Evidencias y Calificaciones</h1>
+      <p style={{ color: 'var(--text-sec)' }}>
+        Entrega de archivos, control de versiones y retroalimentación académica.
+      </p>
+    </div>
+  );
+
+  if (loading || esperando) {
+    return (
+      <div>
+        {encabezado}
+        <Cargando etiqueta="Cargando evidencias…">
+          <div className="card" style={{ marginBottom: '24px', padding: '18px 24px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
+              {[0, 1, 2].map((i) => (
+                <div key={i}><Skeleton w="45%" h={12} style={{ marginBottom: 8 }} /><Skeleton h={44} r={22} /></div>
+              ))}
+            </div>
+          </div>
+          <div className="card">
+            <Skeleton w="35%" h={20} style={{ marginBottom: 10 }} />
+            <Skeleton w="55%" h={12} style={{ marginBottom: 20 }} />
+            <Skeleton h={160} r={16} />
+          </div>
+        </Cargando>
+      </div>
+    );
+  }
+
   return (
     <div>
-      <div style={{ marginBottom: '24px' }}>
-        <h1>Gestión de Evidencias y Calificaciones</h1>
-        <p style={{ color: 'var(--text-sec)' }}>
-          Carga privada de entregables, control estricto de versiones y retroalimentación académica.
-        </p>
-      </div>
+      {encabezado}
 
       {/* Selectores de Contexto */}
       <div className="card" style={{ marginBottom: '24px', padding: '18px 24px' }}>
@@ -453,7 +487,7 @@ export default function EvidencesPage({ user, onIrACurso }) {
                       onClick={() => handleDownloadFile(v.id, v.nombre_archivo_original)}
                     >
                       <Download size={14} />
-                      <span>Descargar Privado</span>
+                      <span>Descargar</span>
                     </button>
 
                     {puedeCalificarRol && permiteCalificar && v.id === ultimaVersionId && (!v.evaluacion || v.evaluacion.evaluador_id === user?.id) && (
@@ -539,7 +573,7 @@ export default function EvidencesPage({ user, onIrACurso }) {
               required
             />
             <small style={{ color: 'var(--text-sec)', marginTop: '4px', display: 'block' }}>
-              El archivo se guarda en una carpeta privada del servidor: solo lo ven {evidenceData?.es_grupal ? 'tu grupo, ' : 'tú, '}tu tutor y la coordinación.
+              El archivo se guarda en una carpeta privada del servidor: solo tienen acceso {evidenceData?.es_grupal ? 'tu grupo, ' : 'tú, '}tu tutor, la coordinación y la administración del sistema.
               {evidenceData?.es_grupal && evidenceData.grupo ? ` Se entregará a todo el grupo «${evidenceData.grupo.nombre}».` : ''}
             </small>
           </div>

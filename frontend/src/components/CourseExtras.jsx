@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Plus, Trash2, Download, Link as LinkIcon, Video, FileText, Save } from 'lucide-react';
 import { api } from '../services/api';
 import { saveBlob } from '../utils/download';
+import { Cargando, SkeletonCampos } from './Skeleton';
 
 /**
  * Rúbrica de una actividad: criterios con su puntaje máximo. La suma debe ser igual a la
@@ -19,7 +20,7 @@ export function RubricEditor({ actividad, onClose }) {
       .catch((err) => setError(err.message));
   }, [actividad.id]);
 
-  if (!criterios) return <div style={{ padding: '20px', textAlign: 'center' }}>{error || 'Cargando rúbrica...'}</div>;
+  if (!criterios) return error ? <div className="notice-danger">{error}</div> : <Cargando etiqueta="Cargando la rúbrica…"><SkeletonCampos n={3} columnas={1} /></Cargando>;
 
   const suma = criterios.reduce((t, c) => t + (parseFloat(c.puntaje_maximo) || 0), 0);
   const ponderacion = parseFloat(actividad.ponderacion);
@@ -217,7 +218,7 @@ export function MaterialsPanel({ curso }) {
       )}
 
       {!data ? (
-        fallo ? null : <p>Cargando materiales...</p>
+        fallo ? null : <Cargando etiqueta="Cargando materiales…"><SkeletonCampos n={3} columnas={1} /></Cargando>
       ) : data.materiales.length === 0 ? (
         <small>Este curso todavía no tiene materiales.</small>
       ) : (

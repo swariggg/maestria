@@ -1,0 +1,14 @@
+/* Esqueletos de carga: bloques grises con la forma y el tamaño del contenido real, para que nada salte al llegar los datos */
+.sk {
+  display: block; max-width: 100%;
+  background: linear-gradient(90deg, #E4E7EE 0%, #F1F3F8 45%, #E4E7EE 90%);
+  background-size: 220% 100%;
+  animation: sk-brillo 1.5s ease-in-out infinite;
+}
+.sk-inline { display: inline-block; vertical-align: middle; }
+@keyframes sk-brillo { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+@media (prefers-reduced-motion: reduce) { .sk { animation: none; background: #E9ECF2; } }
+.sk-fila { display: flex; align-items: center; gap: 12px; }
+.sk-pila { display: flex; flex-direction: column; gap: 8px; }
+.sk-columna-kanban { background: var(--surface-muted); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.sk-tarjeta-kanban { background: #FFFFFF; border: 1px solid var(--border-light); border-left: 4px solid #E4E7EE; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }

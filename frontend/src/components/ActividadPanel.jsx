@@ -6,6 +6,7 @@ import Modal from './Modal';
 import Henry from './henry/Henry';
 import { avisarHenry } from './henry/avisos';
 import { TIPOS } from '../utils/estadosActividad';
+import { Skeleton, ZonaEntregaSkeleton, ActividadSkeleton } from './Skeleton';
 import './ActividadPanel.css';
 
 const fechaHora = (v) => new Date(v).toLocaleString('es-EC', {
@@ -137,9 +138,11 @@ export default function ActividadPanel({ actividad, inscripcionId, permiteEntreg
         {actividad.es_grupal && <Badge type="MEDIO" text="Grupal" />}
         {!actividad.es_obligatorio && <Badge type="BAJO" text="Opcional" />}
         {evidencia && <Badge type={evidencia.estado_entrega || 'PENDIENTE'} />}
+        {!evidencia && !error && <Skeleton w={96} h={26} r={999} inline />}
       </div>
 
       {siguiente && <div className="ap-next">SIGUIENTE: {siguiente}</div>}
+      {!evidencia && !error && <div className="ap-next"><Skeleton w={200} h={14} /></div>}
 
       <div className="ap-facts">
         {evidencia ? (
@@ -194,6 +197,8 @@ export default function ActividadPanel({ actividad, inscripcionId, permiteEntreg
       {error && <div className="notice-danger ap-aviso">{error}</div>}
       {exito && <div className="notice-success ap-aviso">{exito}</div>}
 
+      {!evidencia && !error && <ZonaEntregaSkeleton />}
+
       {puedeSubir && (
         <div className="ap-subida">
           <label
@@ -224,7 +229,7 @@ export default function ActividadPanel({ actividad, inscripcionId, permiteEntreg
             </button>
           </div>
           <small className="ap-privado">
-            El archivo se guarda en una carpeta privada del servidor: solo lo ven {evidencia.es_grupal ? 'tu grupo, ' : 'tú, '}tu tutor y la coordinación.
+            El archivo se guarda en una carpeta privada del servidor: solo tienen acceso {evidencia.es_grupal ? 'tu grupo, ' : 'tú, '}tu tutor, la coordinación y la administración del sistema.
           </small>
         </div>
       )}
@@ -301,7 +306,7 @@ export function ActividadModal({ resumen, onClose, onCambio, onIrACurso }) {
   return (
     <Modal isOpen={!!resumen} onClose={onClose} wide title={resumen ? `${resumen.curso_codigo} · ${resumen.curso_nombre}` : ''}>
       {error && <div className="notice-danger">{error}</div>}
-      {resumen && !(actividad && actividad.id === resumen.id) && !error && <p>Abriendo la actividad...</p>}
+      {resumen && !(actividad && actividad.id === resumen.id) && !error && <ActividadSkeleton />}
       {resumen && actividad && actividad.id === resumen.id && (
         <ActividadPanel actividad={actividad} inscripcionId={resumen.inscripcion_id} onCambio={onCambio}
           onIrACurso={onIrACurso && ((cursoId, seccion) => { onClose(); onIrACurso(cursoId, seccion); })} />

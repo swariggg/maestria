@@ -15,8 +15,10 @@ import { api } from '../services/api';
 import Badge from '../components/Badge';
 import WelcomeHero from '../components/visual/WelcomeHero';
 import { SemaforoPanel } from '../components/Semaforo';
+import { SkeletonDashboard } from '../components/Skeleton';
+import '../components/ActividadPanel.css';
 
-export default function DashboardPage({ user, onNavigate }) {
+export default function DashboardPage({ user, onNavigate, onAbrirActividad }) {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [evaluating, setEvaluating] = useState(false);
@@ -56,15 +58,22 @@ export default function DashboardPage({ user, onNavigate }) {
     }
   };
 
-  if (loading) {
-    return <div style={{ textAlign: 'center', padding: '60px' }}>Cargando indicadores académicos...</div>;
-  }
-
   const role = user?.rol?.codigo;
 
-  return (
-    <div>
-      <WelcomeHero user={user}>
+  // Abre la página de la actividad (detalle y entrega) directo desde el pendiente o el calendario
+  const abrirActividad = (item) => {
+    if (onAbrirActividad && item.curso_id && item.actividad_id) {
+      onAbrirActividad({ cursoId: item.curso_id, actividadId: item.actividad_id, inscripcionId: item.inscripcion_id, curso: item.curso });
+    } else {
+      onNavigate?.('board');
+    }
+  };
+  const alTeclear = (item) => (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirActividad(item); }
+  };
+
+  const acciones = (
+    <>
         {role === 'POSTULANTE' && (
           <button onClick={() => onNavigate?.('courses')} className="btn btn-primary">
             <BookOpen size={16} />
@@ -81,7 +90,22 @@ export default function DashboardPage({ user, onNavigate }) {
             <span>{evaluating ? 'Evaluando...' : 'Recalcular Riesgos Ahora'}</span>
           </button>
         )}
-      </WelcomeHero>
+    </>
+  );
+
+  // La portada ya se puede mostrar: solo lo que espera datos lleva esqueleto
+  if (loading) {
+    return (
+      <div>
+        <WelcomeHero user={user}>{acciones}</WelcomeHero>
+        <SkeletonDashboard rol={role} />
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <WelcomeHero user={user}>{acciones}</WelcomeHero>
 
       {evalMessage && (
         <div style={{
@@ -128,7 +152,7 @@ export default function DashboardPage({ user, onNavigate }) {
             </div>
           </div>
           <small style={{ color: 'var(--text-sec)', marginTop: '8px', display: 'block' }}>
-            Inactividad (7d) o sin respuesta (2)
+            Inactividad ({stats?.regla_dias_inactividad ?? 7} días) o {stats?.regla_intentos_sin_respuesta ?? 2} contactos sin respuesta
           </small>
         </div>
 
@@ -242,8 +266,8 @@ export default function DashboardPage({ user, onNavigate }) {
           <div className="card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
               <h3>Mis Actividades y Fechas Límite</h3>
-              <button className="btn btn-outline" onClick={() => onNavigate('evidences')}>
-                Ir a Entregar Evidencias
+              <button className="btn btn-outline" onClick={() => onNavigate('board')}>
+                Ir a Mis actividades
               </button>
             </div>
             {stats?.proximos_vencimientos?.length > 0 ? (
@@ -257,11 +281,14 @@ export default function DashboardPage({ user, onNavigate }) {
                       <th>Fecha Límite</th>
                       <th>Días Restantes</th>
                       <th>Estado</th>
+                      <th><span className="sr-only">Abrir</span></th>
                     </tr>
                   </thead>
                   <tbody>
                     {stats.proximos_vencimientos.map((act) => (
-                      <tr key={`${act.inscripcion_id}-${act.actividad_id}`}>
+                      <tr key={`${act.inscripcion_id}-${act.actividad_id}`} className="fila-actividad" tabIndex={0}
+                        onClick={() => abrirActividad(act)} onKeyDown={alTeclear(act)}
+                        title="Abrir la actividad para ver el detalle y entregar">
                         <td>
                           <div style={{ fontWeight: 600 }}>{act.titulo}</div>
                           {act.curso && <small style={{ color: 'var(--text-sec)' }}>{act.curso}{stats.inscripciones?.length > 1 ? ` · ${act.programa}` : ''}</small>}
@@ -284,6 +311,11 @@ export default function DashboardPage({ user, onNavigate }) {
                           ) : (
                             <Badge type={act.vencida ? 'ALTO' : (act.dias_restantes <= 5 ? 'MEDIO' : 'BAJO')} text={act.vencida ? 'VENCIDA' : 'EN PLAZO'} />
                           )}
+                        </td>
+                        <td>
+                          <span className="abrir-act">
+                            {['PENDIENTE', 'REQUIERE_CORRECCION'].includes(act.estado_entrega) && !act.vencida ? 'Entregar' : 'Ver'} →
+                          </span>
                         </td>
                       </tr>
                     ))}
@@ -319,8 +351,11 @@ export default function DashboardPage({ user, onNavigate }) {
                 if (proximos.length === 0) return <small>No hay entregas ni sesiones próximas.</small>;
                 return (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                    {proximos.map((e, idx) => (
-                      <div key={idx} style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                    {proximos.map((e, idx) => {
+                      const abre = e.tipo !== 'SESION' && e.actividad_id;
+                      return (
+                      <div key={idx} style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}
+                        {...(abre ? { className: 'cal-actividad', role: 'button', tabIndex: 0, title: 'Abrir la actividad', onClick: () => abrirActividad(e), onKeyDown: alTeclear(e) } : {})}>
                         <div style={{ minWidth: '48px', textAlign: 'center', padding: '6px 4px', borderRadius: '10px', background: e.tipo === 'SESION' ? 'var(--color-sec)' : 'var(--surface-muted)' }}>
                           <div style={{ fontWeight: 700, fontSize: '1.05rem', lineHeight: 1 }}>{e.fecha.slice(8, 10)}</div>
                           <small style={{ fontSize: '0.7rem' }}>{new Date(`${e.fecha.slice(0, 10)}T00:00:00`).toLocaleDateString('es-EC', { month: 'short' })}</small>
@@ -338,7 +373,8 @@ export default function DashboardPage({ user, onNavigate }) {
                           )}
                         </div>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 );
               })()}
