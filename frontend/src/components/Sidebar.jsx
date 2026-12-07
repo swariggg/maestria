@@ -6,7 +6,7 @@ import {
   FileCheck, 
   BarChart3, 
   ShieldAlert, 
-  History,
+  ShieldCheck,
   ClipboardList,
   UserRound,
   SlidersHorizontal,
@@ -31,7 +31,7 @@ export default function Sidebar({ user, activeTab, setActiveTab }) {
     { id: 'reports', label: 'Reportes y Matrices', icon: BarChart3, roles: ['ADMIN', 'COORDINADOR', 'TUTOR', 'POSTULANTE'] },
     { id: 'users', label: 'Usuarios', icon: UserCog, roles: ['ADMIN'] },
     { id: 'config', label: 'Configuración', icon: SlidersHorizontal, roles: ['ADMIN'] },
-    { id: 'audit', label: 'Auditoría Global', icon: History, roles: ['ADMIN'] },
+    { id: 'audit', label: 'Seguridad', icon: ShieldCheck, roles: ['ADMIN'] },
   ];
 
   const visibleItems = navItems

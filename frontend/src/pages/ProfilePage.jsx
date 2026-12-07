@@ -5,6 +5,7 @@ import Badge from '../components/Badge';
 import DocumentsPanel from '../components/DocumentsPanel';
 import ProfilePhoto from '../components/ProfilePhoto';
 import TutorProfile from '../components/TutorProfile';
+import CitySelect from '../components/CitySelect';
 
 const CERRADAS = ['APROBADO', 'NO_APROBADO', 'RETIRADO'];
 
@@ -14,7 +15,7 @@ const CAMPOS = [
   { campo: 'fecha_nacimiento', label: 'Fecha de nacimiento', tipo: 'date' },
   { campo: 'telefono', label: 'Teléfono celular', placeholder: '0991234567' },
   { campo: 'direccion', label: 'Dirección', placeholder: 'Av. Simón Bolívar y Calle 1' },
-  { campo: 'ciudad', label: 'Ciudad', placeholder: 'Quito' },
+  { campo: 'ciudad', label: 'Ciudad', tipo: 'ciudad' },
   { campo: 'pais', label: 'País', placeholder: 'Ecuador' },
   { campo: 'titulo_tercer_nivel', label: 'Título de tercer nivel', placeholder: 'Ingeniero(a) en Sistemas' },
   { campo: 'universidad_origen', label: 'Universidad de origen', placeholder: 'Universidad Central del Ecuador' },
@@ -151,7 +152,11 @@ function ApplicantProfile({ user }) {
               {CAMPOS.map(({ campo, label, placeholder, tipo, ancho }) => (
                 <div className="form-group" key={campo} style={ancho ? { gridColumn: '1 / -1' } : undefined}>
                   <label className="form-label">{label}</label>
-                  <input className="form-input" type={tipo || 'text'} value={form[campo] || ''} placeholder={placeholder} onChange={setField(campo)} />
+                  {tipo === 'ciudad' ? (
+                    <CitySelect value={form.ciudad} onChange={(ciudad) => setForm((prev) => ({ ...prev, ciudad }))} />
+                  ) : (
+                    <input className="form-input" type={tipo || 'text'} value={form[campo] || ''} placeholder={placeholder} onChange={setField(campo)} />
+                  )}
                 </div>
               ))}
             </div>

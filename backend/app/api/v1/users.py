@@ -224,6 +224,25 @@ def reset_password(user_id: int, data: PasswordReset, current_user: Usuario = De
     return {"mensaje": f"Contraseña de {u.nombre_completo} restablecida."}
 
 
+@router.post("/{user_id}/desbloquear")
+def unlock_user(user_id: int, current_user: Usuario = Depends(require_roles("ADMIN")), db: Session = Depends(get_db)):
+    """Quita el bloqueo por intentos fallidos (o el bloqueo manual) sin cambiar la contraseña."""
+    u = _usuario(db, user_id)
+    antes = {"estado": u.estado, "bloqueada_desde": u.fecha_bloqueo}
+    if u.estado != "BLOQUEADO" and not u.fecha_bloqueo:
+        raise HTTPException(status_code=400, detail="La cuenta no está bloqueada.")
+    if u.estado == "BLOQUEADO":
+        u.estado = "ACTIVO"
+        if u.tutor_perfil:
+            u.tutor_perfil.activo = True
+    u.intentos_fallidos = 0
+    u.fecha_bloqueo = None
+    _auditar(db, current_user, "DESBLOQUEAR_CUENTA", u, antes, {"estado": u.estado})
+    db.commit()
+    db.refresh(u)
+    return _out(u)
+
+
 @router.put("/{user_id}/programas")
 def set_programs(user_id: int, data: ProgramasUpdate, current_user: Usuario = Depends(require_roles("ADMIN")), db: Session = Depends(get_db)):
     u = _usuario(db, user_id)

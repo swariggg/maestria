@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft, UserPlus } from 'lucide-react';
 import { api } from '../services/api';
+import CitySelect from '../components/CitySelect';
 
 const initialForm = {
   nombre_completo: '',
@@ -123,7 +124,7 @@ export default function RegisterPage({ onRegistered, onBack }) {
 
           <div className="form-group">
             <label className="form-label">Ciudad</label>
-            <input name="ciudad" className="form-input" value={form.ciudad} onChange={handleChange} />
+            <CitySelect value={form.ciudad} onChange={(ciudad) => setForm((prev) => ({ ...prev, ciudad }))} />
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0 16px' }}>

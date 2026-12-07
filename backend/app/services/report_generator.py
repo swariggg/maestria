@@ -3,9 +3,10 @@ from datetime import datetime, date
 from html import escape
 from reportlab.lib.pagesizes import letter
 from reportlab.lib import colors
-from app.services.certificado import logo_flowable
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, HRFlowable
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, KeepTogether
+from app.services.pdf_estilo import (
+    estilos, encabezado, pie_de_pagina, humano, AZUL, BORDE, FONDO_AZUL, FONDO_DORADO, FONDO_GUINDA, FONDO_FILA, GUINDA,
+)
 import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 
@@ -19,6 +20,7 @@ from app.services.tutoria import nombres_tutores
 from app.services.progress_service import calcular_avance, asignaciones_del_postulante
 
 def generate_individual_pdf_report(db: Session, inscripcion_id: int) -> io.BytesIO:
+    """Informe individual del postulante: logo UIDE, colores de la marca y Times New Roman 12."""
     inscripcion = db.query(Inscripcion).filter(Inscripcion.id == inscripcion_id).first()
     if not inscripcion:
         raise ValueError("Inscripción no encontrada.")
@@ -31,129 +33,89 @@ def generate_individual_pdf_report(db: Session, inscripcion_id: int) -> io.Bytes
     doc = SimpleDocTemplate(
         buffer,
         pagesize=letter,
-        rightMargin=40, leftMargin=40, topMargin=40, bottomMargin=40
+        rightMargin=50, leftMargin=50, topMargin=42, bottomMargin=54,
+        title=f"Informe individual - {postulante.nombre_completo}",
+        author="UIDE - Dirección General de Posgrados",
     )
-
-    styles = getSampleStyleSheet()
-    title_style = ParagraphStyle(
-        'DocTitle',
-        parent=styles['Heading1'],
-        fontName='Helvetica-Bold',
-        fontSize=18,
-        leading=22,
-        textColor=colors.HexColor('#002D72'),
-        alignment=1 # Centered
-    )
-    subtitle_style = ParagraphStyle(
-        'DocSubtitle',
-        parent=styles['Normal'],
-        fontName='Helvetica',
-        fontSize=11,
-        leading=14,
-        textColor=colors.HexColor('#4B5563'),
-        alignment=1
-    )
-    section_title = ParagraphStyle(
-        'SectionTitle',
-        parent=styles['Heading2'],
-        fontName='Helvetica-Bold',
-        fontSize=13,
-        leading=16,
-        textColor=colors.HexColor('#252533'),
-        spaceBefore=12,
-        spaceAfter=6
-    )
-    body_style = ParagraphStyle(
-        'Body',
-        parent=styles['Normal'],
-        fontName='Helvetica',
-        fontSize=10,
-        leading=13,
-        textColor=colors.HexColor('#252533')
-    )
-
+    ancho_util = letter[0] - 100  # 512 pt
+    est = estilos()
     story = []
+    encabezado(story, est, "INFORME INDIVIDUAL DEL POSTULANTE")
 
-    # Encabezado Institucional
-    logo = logo_flowable()
-    if logo:
-        story.append(logo)
-        story.append(Spacer(1, 6))
-    story.append(Paragraph("UNIVERSIDAD INTERNACIONAL DEL ECUADOR (UIDE)", title_style))
-    story.append(Paragraph("Dirección General de Posgrados - APP Maestría", subtitle_style))
-    story.append(Paragraph("INFORME INDIVIDUAL DE SEGUIMIENTO ACADÉMICO PREPARATORIO", subtitle_style))
-    story.append(Spacer(1, 10))
-    story.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor('#EAAA00'), spaceAfter=15))
-
-    # Datos del Postulante y Programa
     tutor_nombre = nombres_tutores(db, inscripcion, "No asignado")
     avance = calcular_avance(db, inscripcion)
     perfil = postulante.perfil
-    celda = ParagraphStyle('Celda', parent=body_style, fontSize=7.8, leading=9.6)
-    cab = ParagraphStyle('Cab', parent=celda, fontName='Helvetica-Bold')
-    P = lambda t, e=celda: Paragraph(escape(str(t)) if t not in (None, "") else "-", e)
+    P = lambda t, e="celda": Paragraph(escape(str(t)) if t not in (None, "") else "-", est[e])
 
-    def tabla(filas, anchos, fondo):
-        t = Table(filas, colWidths=anchos, repeatRows=1)
-        t.setStyle(TableStyle([
-            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor(fondo)),
-            ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#CBD5E1')),
-            ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+    def tabla(filas, anchos, cabecera=True):
+        t = Table(filas, colWidths=anchos, repeatRows=1 if cabecera else 0)
+        estilo = [
+            ('GRID', (0, 0), (-1, -1), 0.5, BORDE),
+            ('VALIGN', (0, 0), (-1, -1), 'TOP'),
             ('TOPPADDING', (0, 0), (-1, -1), 4),
-            ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
+            ('LEFTPADDING', (0, 0), (-1, -1), 5),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 5),
+        ]
+        if cabecera:
+            estilo += [('BACKGROUND', (0, 0), (-1, 0), AZUL),
+                       ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, FONDO_FILA])]
+        t.setStyle(TableStyle(estilo))
+        return t
+
+    def ficha(pares, fondo):
+        """Tabla de dos columnas (dato: valor)."""
+        filas = [[P(etq, "etiqueta"), P(valor)] for etq, valor in pares]
+        t = Table(filas, colWidths=[150, ancho_util - 150])
+        t.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (0, -1), fondo),
+            ('GRID', (0, 0), (-1, -1), 0.5, BORDE),
+            ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+            ('TOPPADDING', (0, 0), (-1, -1), 4), ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
+            ('LEFTPADDING', (0, 0), (-1, -1), 6), ('RIGHTPADDING', (0, 0), (-1, -1), 6),
         ]))
         return t
 
-    def dato(etq, valor):
-        return [Paragraph(f"<b>{etq}</b>", body_style), Paragraph(escape(str(valor)) if valor not in (None, "") else "N/A", body_style)]
-
-    story.append(Paragraph("Datos personales y del programa", section_title))
-    info_data = [
-        dato("Postulante:", postulante.nombre_completo) + dato("Cédula:", postulante.cedula),
-        dato("Correo:", postulante.email) + dato("Teléfono:", postulante.telefono),
-        dato("Fecha de nacimiento:", perfil.fecha_nacimiento.strftime("%Y-%m-%d") if perfil and perfil.fecha_nacimiento else None)
-        + dato("Ciudad:", perfil.ciudad if perfil else None),
-        dato("Título:", perfil.titulo_tercer_nivel if perfil else None) + dato("Universidad:", perfil.universidad_origen if perfil else None),
-        dato("Programa:", f"{programa.codigo} - {programa.nombre}") + dato("Convocatoria:", convocatoria.nombre),
-        dato("Tutor(es):", tutor_nombre) + dato("Fecha de inscripción:", inscripcion.fecha_inscripcion.strftime("%Y-%m-%d")),
-    ]
-    info_table = Table(info_data, colWidths=[100, 165, 110, 155])
-    info_table.setStyle(TableStyle([
-        ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#F8FAFC')),
-        ('BOX', (0, 0), (-1, -1), 0.5, colors.HexColor('#E2E8F0')),
-        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-        ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
-        ('TOPPADDING', (0, 0), (-1, -1), 4),
-    ]))
-    story.append(info_table)
+    # Datos personales y del programa
+    story.append(Paragraph("Datos personales y del programa", est["seccion"]))
+    story.append(ficha([
+        ("Postulante", postulante.nombre_completo),
+        ("Cédula", postulante.cedula),
+        ("Correo", postulante.email),
+        ("Teléfono", postulante.telefono),
+        ("Fecha de nacimiento", perfil.fecha_nacimiento.strftime("%d/%m/%Y") if perfil and perfil.fecha_nacimiento else None),
+        ("Ciudad", perfil.ciudad if perfil else None),
+        ("Título", perfil.titulo_tercer_nivel if perfil else None),
+        ("Universidad", perfil.universidad_origen if perfil else None),
+        ("Programa", f"{programa.codigo} - {programa.nombre}"),
+        ("Convocatoria", convocatoria.nombre),
+        ("Tutor(es)", tutor_nombre),
+        ("Fecha de inscripción", inscripcion.fecha_inscripcion.strftime("%d/%m/%Y")),
+    ], FONDO_AZUL))
 
     # Estado y cumplimiento
-    story.append(Paragraph("Estado y cumplimiento", section_title))
-    resumen = Table([
-        dato("Estado del proceso:", inscripcion.estado_proceso) + dato("Nivel de riesgo:", {"ALTO": "Alto (rojo)", "MEDIO": "Medio (amarillo)", "BAJO": "Al día (verde)"}.get(inscripcion.nivel_riesgo, inscripcion.nivel_riesgo)),
-        dato("Cumplimiento:", f"{avance['porcentaje']}% ({avance['actividades_aprobadas']} de {avance['total_actividades']} actividades aprobadas)")
-        + dato("Avance de la maestría:", f"{avance['porcentaje_maestria']}% ({avance['certificados_aprobados']} de {avance['total_cursos']} certificados verificados)"),
-    ], colWidths=[100, 165, 110, 155])
-    resumen.setStyle(TableStyle([
-        ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#FDF5DC')),
-        ('BOX', (0, 0), (-1, -1), 0.5, colors.HexColor('#EAAA00')),
-        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-        ('TOPPADDING', (0, 0), (-1, -1), 4), ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
-    ]))
-    story.append(resumen)
+    story.append(Paragraph("Estado y cumplimiento", est["seccion"]))
+    riesgo = {"ALTO": "Alto (rojo)", "MEDIO": "Medio (amarillo)", "BAJO": "Al día (verde)"}.get(inscripcion.nivel_riesgo, inscripcion.nivel_riesgo)
+    story.append(ficha([
+        ("Estado del proceso", humano(inscripcion.estado_proceso)),
+        ("Nivel de riesgo", riesgo),
+        ("Cumplimiento", f"{avance['porcentaje']}% ({avance['actividades_aprobadas']} de {avance['total_actividades']} actividades aprobadas)"),
+        ("Avance de la maestría", f"{avance['porcentaje_maestria']}% ({avance['certificados_aprobados']} de {avance['total_cursos']} certificados verificados)"),
+    ], FONDO_DORADO))
 
     # 1. Cursos
-    story.append(Paragraph("1. Cursos preparatorios", section_title))
-    filas = [[P("Curso", cab), P("Tutor", cab), P("% completado", cab), P("Nota /100", cab), P("Resultado", cab), P("Certificado", cab)]]
+    story.append(Paragraph("1. Cursos preparatorios", est["seccion"]))
+    filas = [[P(h, "cabecera") for h in ("Curso", "Tutor", "Avance", "Nota /100", "Resultado", "Certificado")]]
     for c in avance["cursos"]:
+        nota = f"{c['nota_final']:g}" if c["nota_final"] is not None else "-"
         filas.append([P(f"{c['codigo']} - {c['nombre']}"), P(c["tutor_nombre"] or "Sin tutor"), P(f"{c['porcentaje']}%"),
-                      P(f"{c['nota_final']:g} (mín. {c['nota_minima']:g})" if c["nota_final"] is not None else f"- (mín. {c['nota_minima']:g})"),
-                      P(c["estado_aprobacion"] or "EN CURSO"), P(c["certificado_estado"] or "-")])
-    story.append(tabla(filas, [150, 100, 60, 75, 70, 75], '#E6ECF5'))
+                      P(f"{nota} (mín. {c['nota_minima']:g})"), P(humano(c["estado_aprobacion"] or "EN_CURSO")),
+                      P(humano(c["certificado_estado"]))])
+    story.append(tabla(filas, [140, 100, 52, 70, 75, 75]))
 
     # 2. Actividades y evidencias
-    story.append(Paragraph("2. Actividades, evidencias y calificaciones", section_title))
-    filas = [[P("Actividad", cab), P("Pts", cab), P("Estado", cab), P("Evidencia entregada", cab), P("Nota", cab), P("Observación del tutor", cab)]]
+    story.append(Paragraph("2. Actividades, evidencias y calificaciones", est["seccion"]))
+    filas = [[P(h, "cabecera") for h in ("Actividad", "Pts", "Estado", "Evidencia entregada", "Nota", "Observación del tutor")]]
     observaciones = []
     for asig_curso in asignaciones_del_postulante(db, inscripcion):
         actividades = db.query(ActividadCurso).filter(
@@ -167,60 +129,76 @@ def generate_individual_pdf_report(db: Session, inscripcion_id: int) -> io.Bytes
             ).first()
             ultima = entrega.versiones[-1] if entrega and entrega.versiones else None
             ev = ultima.evaluacion if ultima else None
-            evidencia = (f"{ultima.nombre_archivo_original} (v{ultima.numero_version}, {ultima.fecha_entrega.strftime('%Y-%m-%d %H:%M')}"
+            evidencia = (f"{ultima.nombre_archivo_original} (v{ultima.numero_version}, {ultima.fecha_entrega.strftime('%d/%m/%Y %H:%M')}"
                          + (", tardía" if ultima.es_tardia else "") + ")") if ultima else "Sin entrega"
             if ev and ev.observaciones:
                 observaciones.append(f"{act.titulo}: {ev.observaciones}")
             filas.append([
                 P(f"{asig_curso.curso.codigo}: {act.titulo}"),
                 P(f"{float(act.ponderacion):g}"),
-                P(entrega.estado_entrega if entrega else "PENDIENTE"),
+                P(humano(entrega.estado_entrega if entrega else "PENDIENTE")),
                 P(evidencia),
                 P(f"{float(ev.puntaje_obtenido):g}" if ev else "S/N"),
-                P((ev.observaciones or ev.resultado) if ev else "-"),
+                P((ev.observaciones or humano(ev.resultado)) if ev else "-"),
             ])
-    story.append(tabla(filas, [130, 30, 70, 140, 40, 120], '#E6ECF5'))
+    if len(filas) > 1:
+        story.append(tabla(filas, [140, 34, 78, 120, 40, 100]))
+    else:
+        story.append(Paragraph("No hay actividades registradas en sus cursos.", est["cursiva"]))
 
-    # 3. Seguimientos
-    story.append(Paragraph("3. Seguimientos del tutor", section_title))
+    # 3. Seguimientos: una ficha por contacto, para que se lea bien en tamaño 12
+    story.append(Paragraph("3. Seguimientos del tutor", est["seccion"]))
     seguimientos = db.query(SeguimientoPostulante).filter(
         SeguimientoPostulante.inscripcion_id == inscripcion.id
     ).order_by(SeguimientoPostulante.fecha_contacto.asc(), SeguimientoPostulante.id.asc()).all()
     if seguimientos:
         from app.services.history_service import TIPO_CONTACTO
-        filas = [[P("N.º", cab), P("Fecha y hora", cab), P("Responsable", cab), P("Medio", cab), P("Resultado", cab),
-                  P("Respuesta del postulante", cab), P("Compromisos / próxima acción", cab), P("Estado", cab)]]
         for n, s_ in enumerate(seguimientos, 1):
-            compromisos = "; ".join(f"{c.descripcion} ({c.fecha_compromiso:%Y-%m-%d}{', cumplido' if c.cumplido else ''})" for c in s_.compromisos)
-            proxima = (s_.proxima_accion or "") + (f" ({s_.fecha_proxima_accion:%Y-%m-%d})" if s_.fecha_proxima_accion else "")
-            filas.append([
-                P(s_.numero_seguimiento or n), P(s_.fecha_contacto.strftime("%Y-%m-%d %H:%M")), P(s_.tutor.nombre_completo),
-                P(TIPO_CONTACTO.get(s_.tipo_contacto, s_.tipo_contacto) + (f" ({s_.dato_contacto})" if s_.dato_contacto else "")),
-                P(s_.resultado), P(s_.respuesta_postulante or ("Respondió" if s_.hubo_respuesta else "SIN RESPUESTA")),
-                P(" · ".join(x for x in [compromisos, proxima] if x) or "-"), P(s_.estado_caso),
-            ])
+            numero = s_.numero_seguimiento or n
+            compromisos = "; ".join(f"{c.descripcion} ({c.fecha_compromiso:%d/%m/%Y}{', cumplido' if c.cumplido else ''})" for c in s_.compromisos)
+            proxima = (s_.proxima_accion or "") + (f" ({s_.fecha_proxima_accion:%d/%m/%Y})" if s_.fecha_proxima_accion else "")
+            titulo = Paragraph(f"Seguimiento N.º {numero} · {s_.fecha_contacto.strftime('%d/%m/%Y %H:%M')}", est["etiqueta"])
+            filas = [[titulo, ""]] + [[P(etq, "etiqueta"), P(valor)] for etq, valor in [
+                ("Responsable", s_.tutor.nombre_completo),
+                ("Medio", TIPO_CONTACTO.get(s_.tipo_contacto, s_.tipo_contacto) + (f" ({s_.dato_contacto})" if s_.dato_contacto else "")),
+                ("Resultado", s_.resultado),
+                ("Respuesta del postulante", s_.respuesta_postulante or ("Respondió" if s_.hubo_respuesta else "Sin respuesta")),
+                ("Compromisos", compromisos or None),
+                ("Próxima acción", proxima or None),
+                ("Estado del caso", humano(s_.estado_caso)),
+            ]]
+            t = Table(filas, colWidths=[150, ancho_util - 150])
+            t.setStyle(TableStyle([
+                ('SPAN', (0, 0), (-1, 0)),
+                ('BACKGROUND', (0, 0), (-1, 0), FONDO_GUINDA),
+                ('LINEBELOW', (0, 0), (-1, 0), 1, GUINDA),
+                ('BOX', (0, 0), (-1, -1), 0.5, BORDE),
+                ('LINEBELOW', (0, 1), (-1, -2), 0.3, BORDE),
+                ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+                ('TOPPADDING', (0, 0), (-1, -1), 3), ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
+                ('LEFTPADDING', (0, 0), (-1, -1), 6), ('RIGHTPADDING', (0, 0), (-1, -1), 6),
+            ]))
+            story.append(KeepTogether([t, Spacer(1, 8)]))
             if s_.observaciones:
-                observaciones.append(f"Seguimiento #{s_.numero_seguimiento or n}: {s_.observaciones}")
+                observaciones.append(f"Seguimiento N.º {numero}: {s_.observaciones}")
             if s_.recomendaciones:
-                observaciones.append(f"Recomendación (seguimiento #{s_.numero_seguimiento or n}): {s_.recomendaciones}")
-        story.append(tabla(filas, [25, 60, 70, 65, 85, 80, 85, 60], '#F7E6EE'))
+                observaciones.append(f"Recomendación (seguimiento N.º {numero}): {s_.recomendaciones}")
     else:
-        story.append(Paragraph("<i>No se registran contactos de seguimiento a la fecha.</i>", body_style))
+        story.append(Paragraph("No se registran contactos de seguimiento a la fecha.", est["cursiva"]))
 
     # 4. Observaciones
-    story.append(Paragraph("4. Observaciones y recomendaciones", section_title))
+    story.append(Paragraph("4. Observaciones y recomendaciones", est["seccion"]))
     if inscripcion.nivel_riesgo != "BAJO" and inscripcion.motivo_riesgo:
         observaciones.insert(0, f"Riesgo: {inscripcion.motivo_riesgo}")
     if observaciones:
         for o in observaciones:
-            story.append(Paragraph(f"• {escape(o)}", body_style))
+            story.append(Paragraph(escape(o), est["cuerpo"], bulletText="•"))
+            story.append(Spacer(1, 3))
     else:
-        story.append(Paragraph("<i>Sin observaciones registradas.</i>", body_style))
+        story.append(Paragraph("Sin observaciones registradas.", est["cursiva"]))
 
-    story.append(Spacer(1, 25))
-    story.append(Paragraph(f"Informe generado automáticamente el {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} - Sistema APP Maestría UIDE.", ParagraphStyle('Footer', parent=styles['Italic'], fontSize=8, textColor=colors.HexColor('#9CA3AF'), alignment=1)))
-
-    doc.build(story)
+    pie = pie_de_pagina("Informe individual del postulante")
+    doc.build(story, onFirstPage=pie, onLaterPages=pie)
     buffer.seek(0)
     return buffer
 

@@ -9,9 +9,9 @@ import io
 from datetime import datetime
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter, landscape
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from app.services.certificado import logo_flowable
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, HRFlowable
+from html import escape
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+from app.services.pdf_estilo import estilos, encabezado, pie_de_pagina, humano, AZUL, DORADO, BORDE, FONDO_FILA
 import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from sqlalchemy.orm import Session
@@ -19,54 +19,34 @@ from app.models.entities import SeguimientoPostulante
 from app.services.history_service import TIPO_CONTACTO
 from app.services.report_generator import COLUMNAS_MATRIZ, filas_matriz
 
-AZUL = colors.HexColor('#002D72')
-VINO = colors.HexColor('#910048')
-GRIS = colors.HexColor('#4B5563')
-BORDE = colors.HexColor('#CBD5E1')
-
 COLUMNAS_TRAZABILIDAD = [
     "Postulante", "Cédula", "N.º", "Fecha", "Responsable", "Tipo de contacto", "Motivo",
     "Acción realizada", "Resultado", "Respuesta del postulante", "Compromisos",
     "Próxima acción", "Estado final", "Evidencia asociada"
 ]
 
-
-def _estilos():
-    base = getSampleStyleSheet()
-    return {
-        "titulo": ParagraphStyle('T', parent=base['Heading1'], fontName='Helvetica-Bold', fontSize=15, leading=19, textColor=AZUL, alignment=1),
-        "sub": ParagraphStyle('S', parent=base['Normal'], fontName='Helvetica', fontSize=9.5, leading=12, textColor=GRIS, alignment=1),
-        "celda": ParagraphStyle('C', parent=base['Normal'], fontName='Helvetica', fontSize=7.2, leading=9),
-        "cab": ParagraphStyle('H', parent=base['Normal'], fontName='Helvetica-Bold', fontSize=7.4, leading=9, textColor=colors.white),
-        "pie": ParagraphStyle('P', parent=base['Italic'], fontSize=7.5, textColor=colors.HexColor('#9CA3AF'), alignment=1),
-    }
+# Hoja horizontal con márgenes de 30 pt: 732 pt de ancho útil
+MARGEN = 30
 
 
-def _encabezado(story, est, titulo, filtro):
-    logo = logo_flowable()
-    if logo:
-        story.append(logo)
-        story.append(Spacer(1, 6))
-    story.append(Paragraph("UNIVERSIDAD INTERNACIONAL DEL ECUADOR (UIDE)", est["titulo"]))
-    story.append(Paragraph("Dirección General de Posgrados - APP Maestría", est["sub"]))
-    story.append(Paragraph(titulo, est["sub"]))
-    if filtro:
-        story.append(Paragraph(filtro, est["sub"]))
-    story.append(Spacer(1, 6))
-    story.append(HRFlowable(width="100%", thickness=1.2, color=VINO, spaceAfter=10))
-
-
-def _tabla(filas, cabeceras, anchos, est, resaltar_col=None):
-    datos = [[Paragraph(h, est["cab"]) for h in cabeceras]]
-    datos += [[Paragraph(str(v) if v is not None else "", est["celda"]) for v in f] for f in filas]
+def _tabla(filas, cabeceras, anchos, est, resaltar_col=None, humanizar_cols=()):
+    datos = [[Paragraph(escape(h), est["cabecera"]) for h in cabeceras]]
+    for f in filas:
+        datos.append([
+            Paragraph(escape(humano(v) if i in humanizar_cols else (str(v) if v is not None else "")), est["celda"])
+            for i, v in enumerate(f)
+        ])
     tabla = Table(datos, colWidths=anchos, repeatRows=1)
     estilo = [
         ('BACKGROUND', (0, 0), (-1, 0), AZUL),
+        ('LINEBELOW', (0, 0), (-1, 0), 1.5, DORADO),
         ('GRID', (0, 0), (-1, -1), 0.4, BORDE),
         ('VALIGN', (0, 0), (-1, -1), 'TOP'),
         ('TOPPADDING', (0, 0), (-1, -1), 3),
-        ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
-        ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor('#F6F7FA')]),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
+        ('LEFTPADDING', (0, 0), (-1, -1), 4),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 4),
+        ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, FONDO_FILA]),
     ]
     if resaltar_col is not None:
         for i, f in enumerate(filas, 1):
@@ -76,10 +56,12 @@ def _tabla(filas, cabeceras, anchos, est, resaltar_col=None):
     return tabla
 
 
-def _pdf(story_builder) -> io.BytesIO:
+def _pdf(story_builder, nombre_informe: str) -> io.BytesIO:
     buffer = io.BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=landscape(letter), rightMargin=24, leftMargin=24, topMargin=28, bottomMargin=28)
-    doc.build(story_builder())
+    doc = SimpleDocTemplate(buffer, pagesize=landscape(letter), rightMargin=MARGEN, leftMargin=MARGEN,
+                            topMargin=32, bottomMargin=48, title=nombre_informe, author="UIDE - Dirección General de Posgrados")
+    pie = pie_de_pagina(nombre_informe)
+    doc.build(story_builder(), onFirstPage=pie, onLaterPages=pie)
     buffer.seek(0)
     return buffer
 
@@ -87,25 +69,27 @@ def _pdf(story_builder) -> io.BytesIO:
 # ---------- Matriz consolidada en PDF ----------
 
 def generate_consolidated_pdf(db: Session, inscripciones, filtro: str = None) -> io.BytesIO:
-    est = _estilos()
+    est = estilos()
     filas = filas_matriz(db, inscripciones)
 
     def construir():
         story = []
-        _encabezado(story, est, "MATRIZ CONSOLIDADA DE SEGUIMIENTO ACADÉMICO - CURSOS PREPARATORIOS", filtro)
+        encabezado(story, est, "MATRIZ CONSOLIDADA DE SEGUIMIENTO - CURSOS PREPARATORIOS", filtro)
         if not filas:
-            story.append(Paragraph("<i>No hay postulantes para los filtros seleccionados.</i>", est["celda"]))
+            story.append(Paragraph("No hay postulantes para los filtros seleccionados.", est["cursiva"]))
         else:
-            anchos = [104, 58, 48, 62, 56, 42, 60, 52, 80, 64, 66, 52]  # 744 pt = ancho útil horizontal
-            story.append(_tabla(filas, COLUMNAS_MATRIZ, anchos, est, resaltar_col=COLUMNAS_MATRIZ.index("Nivel de Riesgo")))
+            # Mismas columnas que el Excel, con títulos cortos para que quepan en tamaño 12
+            cabeceras = ["Postulante", "Cédula", "Programa", "Convocatoria", "Inscripción", "Avance", "Act. pend.",
+                         "Días pend.", "Tutor", "Seguim.", "Estado", "Riesgo"]
+            anchos = [96, 68, 60, 78, 72, 46, 42, 42, 72, 52, 58, 46]  # 732 pt
+            col_estado, col_riesgo = COLUMNAS_MATRIZ.index("Estado"), COLUMNAS_MATRIZ.index("Nivel de Riesgo")
+            story.append(_tabla(filas, cabeceras, anchos, est, resaltar_col=col_riesgo, humanizar_cols=(col_estado, col_riesgo)))
             altos = sum(1 for f in filas if f[-1] == "ALTO")
-            story.append(Spacer(1, 8))
-            story.append(Paragraph(f"Total: {len(filas)} postulantes · Riesgo alto: {altos}", est["celda"]))
-        story.append(Spacer(1, 14))
-        story.append(Paragraph(f"Generado el {datetime.now().strftime('%Y-%m-%d %H:%M')} - Sistema APP Maestría UIDE.", est["pie"]))
+            story.append(Spacer(1, 10))
+            story.append(Paragraph(f"<b>Total:</b> {len(filas)} postulantes · <b>Riesgo alto:</b> {altos}", est["cuerpo"]))
         return story
 
-    return _pdf(construir)
+    return _pdf(construir, "Matriz consolidada de seguimiento")
 
 
 # ---------- Informe de trazabilidad ----------
@@ -144,25 +128,37 @@ def filas_trazabilidad(db: Session, inscripciones) -> list:
 
 
 def generate_traceability_pdf(db: Session, inscripciones, filtro: str = None) -> io.BytesIO:
-    est = _estilos()
-    filas = filas_trazabilidad(db, inscripciones)
+    """Un bloque por postulante (nombre y cédula como subtítulo) con la tabla de sus seguimientos."""
+    est = estilos()
+    cabeceras = ["N.º", "Fecha", "Responsable", "Medio", "Motivo y acción", "Resultado",
+                 "Respuesta del postulante", "Compromisos y próxima acción", "Estado final"]
+    anchos = [26, 66, 82, 80, 128, 100, 88, 110, 52]  # 732 pt
 
     def construir():
         story = []
-        _encabezado(story, est, "INFORME DE TRAZABILIDAD DEL SEGUIMIENTO ACADÉMICO", filtro)
-        if not filas:
-            story.append(Paragraph("<i>No se registran seguimientos para los filtros seleccionados.</i>", est["celda"]))
+        encabezado(story, est, "INFORME DE TRAZABILIDAD DEL SEGUIMIENTO ACADÉMICO", filtro)
+        total = sin_resp = 0
+        for insc in inscripciones:
+            filas = filas_trazabilidad(db, [insc])
+            if not filas:
+                continue
+            total += len(filas)
+            sin_resp += sum(1 for f in filas if f[9] == "SIN RESPUESTA")
+            story.append(Paragraph(f"{escape(insc.postulante.nombre_completo)} · CI {escape(insc.postulante.cedula)}", est["seccion"]))
+            filas_pdf = []
+            for f in filas:
+                motivo = f"{f[6]}: {f[7]}" + (f" (Evidencia: {f[13]})" if f[13] and f[13] != "-" else "")
+                pendientes = " · ".join(x for x in (f[10], f[11]) if x and x != "-") or "-"
+                filas_pdf.append([f[2], f[3], f[4], f[5], motivo, f[8], humano(f[9]), pendientes, f[12]])
+            story.append(_tabla(filas_pdf, cabeceras, anchos, est, humanizar_cols=(8,)))
+        if total == 0:
+            story.append(Paragraph("No se registran seguimientos para los filtros seleccionados.", est["cursiva"]))
         else:
-            anchos = [64, 54, 24, 60, 60, 58, 48, 62, 60, 56, 58, 48, 44, 48]  # 744 pt = ancho útil horizontal
-            story.append(_tabla(filas, COLUMNAS_TRAZABILIDAD, anchos, est))
-            story.append(Spacer(1, 8))
-            sin_resp = sum(1 for f in filas if f[9] == "SIN RESPUESTA")
-            story.append(Paragraph(f"Total: {len(filas)} seguimientos · Sin respuesta: {sin_resp}", est["celda"]))
-        story.append(Spacer(1, 14))
-        story.append(Paragraph(f"Generado el {datetime.now().strftime('%Y-%m-%d %H:%M')} - Sistema APP Maestría UIDE.", est["pie"]))
+            story.append(Spacer(1, 10))
+            story.append(Paragraph(f"<b>Total:</b> {total} seguimientos · <b>Sin respuesta:</b> {sin_resp}", est["cuerpo"]))
         return story
 
-    return _pdf(construir)
+    return _pdf(construir, "Informe de trazabilidad")
 
 
 def generate_traceability_excel(db: Session, inscripciones, filtro: str = None) -> io.BytesIO:
