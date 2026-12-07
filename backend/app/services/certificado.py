@@ -20,6 +20,7 @@ from app.services.progress_service import asignaciones_del_postulante
 
 AZUL = colors.HexColor('#002D72')
 VINO = colors.HexColor('#910048')
+DORADO = colors.HexColor('#EAAA00')
 GRIS = colors.HexColor('#4B5563')
 LOGO = os.path.join(os.path.dirname(os.path.dirname(__file__)), "assets", "uide-logo.png")
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
@@ -70,129 +71,137 @@ def _fecha_larga(d) -> str:
     return f"{d.day} de {MESES[d.month - 1]} de {d.year}"
 
 
-def generar_certificado(db: Session, inscripcion: Inscripcion) -> io.BytesIO:
+def _fuentes():
+    """Times New Roman (o Times) como en los demás reportes. Se importa aquí para evitar un ciclo de imports."""
+    from app.services import pdf_estilo
+    return pdf_estilo.FUENTE, pdf_estilo.FUENTE_NEGRITA, pdf_estilo.FUENTE_CURSIVA
+
+
+def _dibujar_certificado(*, titulo_doc: str, titulo: str, nombre: str, cedula: str, lineas: list,
+                         firma_nombre: str, firma_cargo: str, emitido, codigo: str) -> io.BytesIO:
+    """
+    Un solo diseño para todos los certificados (del curso y del preparatorio completo): marco azul y guinda,
+    franja de la marca, logo, título, nombre, texto central, firma y código de verificación.
+    Cada certificado solo cambia el título y las líneas centrales.
+    `lineas` es una lista de (texto, estilo) con estilo "normal", "negrita", "destacado" o "pequeno".
+    """
+    normal, negrita, cursiva = _fuentes()
     buf = io.BytesIO()
     ancho, alto = landscape(letter)
     c = canvas.Canvas(buf, pagesize=(ancho, alto))
-    c.setTitle(f"Certificado - {inscripcion.postulante.nombre_completo}")
+    c.setTitle(titulo_doc)
 
-    # Marco
+    # Marco doble y franja con los colores de la marca (guinda, dorado, azul)
     c.setStrokeColor(AZUL); c.setLineWidth(3); c.rect(28, 28, ancho - 56, alto - 56)
     c.setStrokeColor(VINO); c.setLineWidth(1); c.rect(36, 36, ancho - 72, alto - 72)
+    x0, x1, yb = 36, ancho - 36, alto - 36
+    tercio = (x1 - x0) / 3
+    for i, color in enumerate((VINO, DORADO, AZUL)):
+        c.setFillColor(color); c.setStrokeColor(color)
+        c.rect(x0 + i * tercio, yb - 7, tercio, 7, stroke=0, fill=1)
 
-    y = alto - 70
+    y = alto - 66
     if os.path.exists(LOGO):
         img = ImageReader(LOGO)
         w, h = img.getSize()
-        alto_logo = 60
+        alto_logo = 56
         ancho_logo = w * alto_logo / h
         c.drawImage(img, (ancho - ancho_logo) / 2, y - alto_logo, ancho_logo, alto_logo, mask='auto')
-        y -= alto_logo + 22
-    c.setFillColor(AZUL); c.setFont("Helvetica-Bold", 15)
+        y -= alto_logo + 20
+    c.setFillColor(AZUL); c.setFont(negrita, 15)
     c.drawCentredString(ancho / 2, y, "UNIVERSIDAD INTERNACIONAL DEL ECUADOR")
-    c.setFillColor(GRIS); c.setFont("Helvetica", 10.5)
+    c.setFillColor(GRIS); c.setFont(normal, 12)
     c.drawCentredString(ancho / 2, y - 16, "Dirección General de Posgrados")
 
-    y -= 58
-    c.setFillColor(VINO); c.setFont("Helvetica-Bold", 26)
-    c.drawCentredString(ancho / 2, y, "CERTIFICADO DE APROBACIÓN")
-    c.setFillColor(GRIS); c.setFont("Helvetica", 12)
-    c.drawCentredString(ancho / 2, y - 30, "Se certifica que")
-    c.setFillColor(colors.black); c.setFont("Helvetica-Bold", 20)
-    c.drawCentredString(ancho / 2, y - 60, inscripcion.postulante.nombre_completo)
-    c.setFillColor(GRIS); c.setFont("Helvetica", 11)
-    c.drawCentredString(ancho / 2, y - 78, f"con cédula de identidad N.º {inscripcion.postulante.cedula},")
+    y -= 56
+    c.setFillColor(VINO); c.setFont(negrita, 26)
+    c.drawCentredString(ancho / 2, y, titulo)
+    c.setStrokeColor(DORADO); c.setLineWidth(2)
+    c.line(ancho / 2 - 70, y - 10, ancho / 2 + 70, y - 10)
 
+    y -= 44
+    c.setFillColor(GRIS); c.setFont(cursiva, 12)
+    c.drawCentredString(ancho / 2, y, "Se certifica que")
+    y -= 28
+    c.setFillColor(colors.black); c.setFont(negrita, 22)
+    c.drawCentredString(ancho / 2, y, nombre)
+    y -= 18
+    c.setFillColor(GRIS); c.setFont(normal, 12)
+    c.drawCentredString(ancho / 2, y, f"con cédula de identidad N.º {cedula},")
+
+    y -= 42
+    for texto, estilo in lineas:
+        if estilo == "destacado":
+            c.setFillColor(AZUL); c.setFont(negrita, 17); paso = 30
+        elif estilo == "negrita":
+            c.setFillColor(colors.black); c.setFont(negrita, 12); paso = 24
+        elif estilo == "pequeno":
+            c.setFillColor(GRIS); c.setFont(normal, 12); paso = 22
+        else:
+            c.setFillColor(colors.black); c.setFont(normal, 12); paso = 24
+        c.drawCentredString(ancho / 2, y, texto)
+        y -= paso
+
+    # Firma
+    fy = 112
+    c.setStrokeColor(colors.black); c.setLineWidth(0.8)
+    c.line(ancho / 2 - 120, fy, ancho / 2 + 120, fy)
+    c.setFillColor(colors.black); c.setFont(negrita, 12)
+    c.drawCentredString(ancho / 2, fy - 15, firma_nombre)
+    c.setFont(normal, 12); c.setFillColor(GRIS)
+    c.drawCentredString(ancho / 2, fy - 29, firma_cargo)
+
+    # Pie con fecha y código de verificación
+    c.setFillColor(GRIS); c.setFont(normal, 12)
+    c.drawString(52, 50, f"Emitido el {_fecha_larga(emitido)}")
+    c.drawRightString(ancho - 52, 50, f"Código de verificación: {codigo}")
+    c.showPage()
+    c.save()
+    buf.seek(0)
+    return buf
+
+
+def generar_certificado(db: Session, inscripcion: Inscripcion) -> io.BytesIO:
+    """Certificado de aprobación del curso preparatorio completo."""
     conv = inscripcion.convocatoria
-    c.setFont("Helvetica", 12); c.setFillColor(colors.black)
-    c.drawCentredString(ancho / 2, y - 104, "aprobó el curso preparatorio de admisión a la")
-    c.setFont("Helvetica-Bold", 13)
-    c.drawCentredString(ancho / 2, y - 122, conv.programa.nombre)
-    c.setFont("Helvetica", 11); c.setFillColor(GRIS)
     periodo = ""
     if conv.fecha_inicio_preparatorio and conv.fecha_fin_preparatorio:
         periodo = f", del {_fecha_larga(conv.fecha_inicio_preparatorio)} al {_fecha_larga(conv.fecha_fin_preparatorio)}"
-    c.drawCentredString(ancho / 2, y - 140, f"Convocatoria {conv.codigo}{periodo}.")
-
+    lineas = [
+        ("aprobó el curso preparatorio de admisión a la", "normal"),
+        (conv.programa.nombre, "destacado"),
+        (f"Convocatoria {conv.codigo}{periodo}.", "pequeno"),
+    ]
     notas = [f"{a.curso.codigo}: {float(a.nota_final):g}" for a in asignaciones_del_postulante(db, inscripcion) if a.nota_final is not None]
     if notas:
-        c.setFont("Helvetica", 10)
-        c.drawCentredString(ancho / 2, y - 158, "Calificaciones: " + " · ".join(notas))
-
-    # Firma
-    fy = 120
-    c.setStrokeColor(colors.black); c.setLineWidth(0.8)
-    c.line(ancho / 2 - 120, fy, ancho / 2 + 120, fy)
-    c.setFillColor(colors.black); c.setFont("Helvetica-Bold", 10.5)
-    c.drawCentredString(ancho / 2, fy - 14, "Coordinación del programa")
-    c.setFont("Helvetica", 9.5); c.setFillColor(GRIS)
-    c.drawCentredString(ancho / 2, fy - 27, "Dirección General de Posgrados - UIDE")
-
-    # Pie con código de verificación
-    c.setFont("Helvetica", 8.5)
-    c.drawString(52, 50, f"Emitido el {_fecha_larga(datetime.now())}")
-    c.drawRightString(ancho - 52, 50, f"Código de verificación: {codigo_verificacion(inscripcion)}")
-    c.showPage()
-    c.save()
-    buf.seek(0)
-    return buf
+        lineas.append(("Calificaciones: " + " · ".join(notas), "pequeno"))
+    return _dibujar_certificado(
+        titulo_doc=f"Certificado - {inscripcion.postulante.nombre_completo}",
+        titulo="CERTIFICADO DE APROBACIÓN",
+        nombre=inscripcion.postulante.nombre_completo, cedula=inscripcion.postulante.cedula,
+        lineas=lineas,
+        firma_nombre="Coordinación del programa", firma_cargo="Dirección General de Posgrados - UIDE",
+        emitido=datetime.now(), codigo=codigo_verificacion(inscripcion),
+    )
 
 
 def generar_certificado_curso(db: Session, asig: AsignacionCurso) -> io.BytesIO:
-    """Certificado de aprobación de un curso preparatorio, con logo, nombre, curso y nota."""
+    """Certificado de aprobación de un curso preparatorio, con el mismo diseño que el del preparatorio completo."""
     inscripcion = asig.inscripcion
     curso = asig.curso
-    buf = io.BytesIO()
-    ancho, alto = landscape(letter)
-    c = canvas.Canvas(buf, pagesize=(ancho, alto))
-    c.setTitle(f"Certificado {curso.nombre} - {inscripcion.postulante.nombre_completo}")
-    c.setStrokeColor(AZUL); c.setLineWidth(3); c.rect(28, 28, ancho - 56, alto - 56)
-    c.setStrokeColor(VINO); c.setLineWidth(1); c.rect(36, 36, ancho - 72, alto - 72)
-
-    y = alto - 70
-    if os.path.exists(LOGO):
-        img = ImageReader(LOGO)
-        w, h = img.getSize()
-        alto_logo = 60
-        ancho_logo = w * alto_logo / h
-        c.drawImage(img, (ancho - ancho_logo) / 2, y - alto_logo, ancho_logo, alto_logo, mask='auto')
-        y -= alto_logo + 22
-    c.setFillColor(AZUL); c.setFont("Helvetica-Bold", 15)
-    c.drawCentredString(ancho / 2, y, "UNIVERSIDAD INTERNACIONAL DEL ECUADOR")
-    c.setFillColor(GRIS); c.setFont("Helvetica", 10.5)
-    c.drawCentredString(ancho / 2, y - 16, "Dirección General de Posgrados")
-
-    y -= 58
-    c.setFillColor(VINO); c.setFont("Helvetica-Bold", 24)
-    c.drawCentredString(ancho / 2, y, "CERTIFICADO DE CURSO PREPARATORIO")
-    c.setFillColor(GRIS); c.setFont("Helvetica", 12)
-    c.drawCentredString(ancho / 2, y - 30, "Se certifica que")
-    c.setFillColor(colors.black); c.setFont("Helvetica-Bold", 20)
-    c.drawCentredString(ancho / 2, y - 60, inscripcion.postulante.nombre_completo)
-    c.setFillColor(GRIS); c.setFont("Helvetica", 11)
-    c.drawCentredString(ancho / 2, y - 78, f"con cédula de identidad N.º {inscripcion.postulante.cedula},")
-    c.setFont("Helvetica", 12); c.setFillColor(colors.black)
-    c.drawCentredString(ancho / 2, y - 104, "aprobó el curso")
-    c.setFont("Helvetica-Bold", 15)
-    c.drawCentredString(ancho / 2, y - 124, curso.nombre)
-    c.setFont("Helvetica", 11); c.setFillColor(GRIS)
-    c.drawCentredString(ancho / 2, y - 142, f"del preparatorio de la {inscripcion.convocatoria.programa.nombre}")
+    lineas = [
+        ("aprobó el curso", "normal"),
+        (curso.nombre, "destacado"),
+        (f"del preparatorio de la {inscripcion.convocatoria.programa.nombre}", "pequeno"),
+    ]
     if asig.nota_final is not None:
-        c.drawCentredString(ancho / 2, y - 160, f"con una calificación de {float(asig.nota_final):g} sobre 100.")
-
-    fy = 120
-    c.setStrokeColor(colors.black); c.setLineWidth(0.8)
-    c.line(ancho / 2 - 120, fy, ancho / 2 + 120, fy)
-    c.setFillColor(colors.black); c.setFont("Helvetica-Bold", 10.5)
-    c.drawCentredString(ancho / 2, fy - 14, curso.tutor.nombre_completo if curso.tutor else "Tutor(a) del curso")
-    c.setFont("Helvetica", 9.5); c.setFillColor(GRIS)
-    c.drawCentredString(ancho / 2, fy - 27, "Tutor(a) del curso - UIDE")
-
-    c.setFont("Helvetica", 8.5)
-    emitido = asig.certificado_emitido_en or datetime.now()
-    c.drawString(52, 50, f"Emitido el {_fecha_larga(emitido)}")
-    c.drawRightString(ancho - 52, 50, f"Código de verificación: {codigo_curso(asig)}")
-    c.showPage()
-    c.save()
-    buf.seek(0)
-    return buf
+        lineas.append((f"con una calificación de {float(asig.nota_final):g} sobre 100.", "pequeno"))
+    return _dibujar_certificado(
+        titulo_doc=f"Certificado {curso.nombre} - {inscripcion.postulante.nombre_completo}",
+        titulo="CERTIFICADO DE CURSO PREPARATORIO",
+        nombre=inscripcion.postulante.nombre_completo, cedula=inscripcion.postulante.cedula,
+        lineas=lineas,
+        firma_nombre=curso.tutor.nombre_completo if curso.tutor else "Tutor(a) del curso",
+        firma_cargo="Tutor(a) del curso - UIDE",
+        emitido=asig.certificado_emitido_en or datetime.now(), codigo=codigo_curso(asig),
+    )
