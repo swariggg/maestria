@@ -12,29 +12,44 @@ from app.models.entities import Usuario, Rol, PerfilPostulante, RegistroAuditori
 from app.services.notification_service import send_or_queue_notification
 from app.schemas.pydantic_models import LoginRequest, TokenResponse, RegisterRequest, UserOut, UserDetailOut
 from app.services.validaciones import validar_password, validar_cedula
+from app.services import seguridad
 
 router = APIRouter(prefix="/auth", tags=["Autenticación"])
 
 MAX_INTENTOS_LOGIN = 5
-MINUTOS_BLOQUEO = 15
+MINUTOS_BLOQUEO = seguridad.MINUTOS_BLOQUEO
 
 
 class CambioPassword(BaseModel):
     password_actual: str
     password_nueva: str
 
+
+class OlvideClave(BaseModel):
+    email: str
+
+
+# Para que nadie llene de avisos al administrador
+MINUTOS_ENTRE_SOLICITUDES = 30      # misma cuenta: un solo aviso en este tiempo
+SOLICITUDES_POR_IP = 5              # máximo de solicitudes desde una misma IP
+MINUTOS_VENTANA_IP = 15
+
 @router.post("/login", response_model=TokenResponse)
 def login(credentials: LoginRequest, response: Response, request: Request, db: Session = Depends(get_db)):
-    user = db.query(Usuario).filter(Usuario.email == credentials.email.lower()).first()
+    correo = credentials.email.lower()
+    user = db.query(Usuario).filter(Usuario.email == correo).first()
     if not user:
+        seguridad.login_fallido(db, request, correo, motivo="Correo no registrado")
         raise HTTPException(status_code=401, detail="Correo electrónico o contraseña incorrectos.")
 
     if user.estado != "ACTIVO":
+        seguridad.login_fallido(db, request, correo, user, motivo=f"Cuenta en estado {user.estado}")
         raise HTTPException(status_code=403, detail=f"La cuenta se encuentra en estado '{user.estado}'. Contacte al administrador.")
 
     ahora = datetime.now()
     if user.fecha_bloqueo and ahora < user.fecha_bloqueo + timedelta(minutes=MINUTOS_BLOQUEO):
         faltan = int((user.fecha_bloqueo + timedelta(minutes=MINUTOS_BLOQUEO) - ahora).total_seconds() // 60) + 1
+        seguridad.login_fallido(db, request, correo, user, motivo="Intento con la cuenta bloqueada")
         raise HTTPException(
             status_code=423,
             detail=f"Cuenta bloqueada por {MAX_INTENTOS_LOGIN} intentos fallidos. Intente de nuevo en {faltan} minuto(s)."
@@ -42,18 +57,20 @@ def login(credentials: LoginRequest, response: Response, request: Request, db: S
 
     if not verify_password(credentials.password, user.password_hash):
         user.intentos_fallidos = (user.intentos_fallidos or 0) + 1
+        intento = user.intentos_fallidos
         if user.intentos_fallidos >= MAX_INTENTOS_LOGIN:
             user.intentos_fallidos = 0
             user.fecha_bloqueo = ahora
-            db.add(RegistroAuditoria(usuario_id=user.id, accion="BLOQUEO_CUENTA", entidad="USUARIO", entidad_id=str(user.id),
-                                     ip_origen=request.client.host if request.client else None))
             db.commit()
+            seguridad.login_fallido(db, request, correo, user, intento=intento)
+            seguridad.cuenta_bloqueada(db, user, request, intento)
             raise HTTPException(
                 status_code=423,
                 detail=f"Contraseña incorrecta. La cuenta quedó bloqueada por {MINUTOS_BLOQUEO} minutos."
             )
         quedan = MAX_INTENTOS_LOGIN - user.intentos_fallidos
         db.commit()
+        seguridad.login_fallido(db, request, correo, user, intento=intento)
         raise HTTPException(
             status_code=401,
             detail=f"Correo electrónico o contraseña incorrectos. Le quedan {quedan} intento(s) antes del bloqueo."
@@ -77,16 +94,8 @@ def login(credentials: LoginRequest, response: Response, request: Request, db: S
         secure=False # Cambiar a True en HTTPS producción
     )
 
-    # Auditoría
-    client_ip = request.client.host if request.client else "127.0.0.1"
-    db.add(RegistroAuditoria(
-        usuario_id=user.id,
-        accion="LOGIN",
-        entidad="USUARIO",
-        entidad_id=str(user.id),
-        ip_origen=client_ip
-    ))
-    db.commit()
+    # Auditoría: IP, navegador y aviso si entra desde un lugar que la cuenta no había usado
+    seguridad.login_exitoso(db, user, request)
 
     return {
         "access_token": access_token,
@@ -154,6 +163,52 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)):
     )
 
     return nuevo_usuario
+
+@router.post("/olvide-clave")
+def olvide_clave(data: OlvideClave, request: Request, db: Session = Depends(get_db)):
+    """
+    Quien olvidó su contraseña la pide aquí. La app no envía correos: se avisa a los administradores
+    (campana) y uno de ellos la restablece en Usuarios y entrega la contraseña temporal por un canal seguro.
+    La respuesta es la misma exista o no el correo, para no revelar qué cuentas existen.
+    """
+    respuesta = {"mensaje": "Si el correo está registrado, el administrador ya recibió tu solicitud. "
+                            "Te entregará una contraseña temporal por un canal seguro y deberás cambiarla al entrar."}
+    correo = (data.email or "").strip().lower()
+    ip = seguridad.ip_cliente(request)
+    ahora = datetime.now()
+
+    desde_ip = db.query(RegistroAuditoria).filter(
+        RegistroAuditoria.accion == "SOLICITUD_CLAVE", RegistroAuditoria.ip_origen == ip,
+        RegistroAuditoria.fecha_creacion >= ahora - timedelta(minutes=MINUTOS_VENTANA_IP),
+    ).count()
+    if desde_ip >= SOLICITUDES_POR_IP:
+        raise HTTPException(status_code=429, detail="Hiciste varias solicitudes seguidas. Espera unos minutos e inténtalo de nuevo.")
+
+    user = db.query(Usuario).filter(Usuario.email == correo).first()
+    if not user:
+        seguridad.registrar(db, "SOLICITUD_CLAVE", request, None, {"correo": correo, "existe": False})
+        db.commit()
+        return respuesta
+
+    reciente = db.query(RegistroAuditoria).filter(
+        RegistroAuditoria.accion == "SOLICITUD_CLAVE", RegistroAuditoria.usuario_id == user.id,
+        RegistroAuditoria.fecha_creacion >= ahora - timedelta(minutes=MINUTOS_ENTRE_SOLICITUDES),
+    ).first()
+    seguridad.registrar(db, "SOLICITUD_CLAVE", request, user.id, {"correo": correo, "existe": True, "repetida": bool(reciente)})
+    db.commit()
+    if reciente:
+        return respuesta
+
+    rol = user.rol.nombre if user.rol is not None and getattr(user.rol, "nombre", None) else ""
+    estado = "" if user.estado == "ACTIVO" else f" Su cuenta está en estado {user.estado}."
+    seguridad._avisar_admins(
+        db, "CLAVE_SOLICITUD", f"UIDE: {user.nombre_completo} pidió restablecer su contraseña",
+        f"<p><strong>{user.nombre_completo}</strong> ({user.email}{', ' + rol if rol else ''}) olvidó su contraseña.{estado}</p>"
+        "<p>En <strong>Usuarios</strong> use el botón de la llave para ponerle una contraseña temporal y entréguesela por un canal seguro. "
+        "Deberá cambiarla al entrar.</p>",
+    )
+    return respuesta
+
 
 @router.post("/logout")
 def logout(response: Response, current_user: Usuario = Depends(get_current_user), db: Session = Depends(get_db)):

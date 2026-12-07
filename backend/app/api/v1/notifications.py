@@ -3,6 +3,7 @@ import re
 from datetime import datetime
 from html import unescape
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.security import get_current_user
@@ -15,6 +16,7 @@ DESTINO = {
     "EVIDENCIA": "evidences", "ENTREGA": "evidences", "RECORDATORIO": "evidences",
     "CERTIFICADO": "certificates", "DOCUMENTO": "profile", "RETIRO": "applicants",
     "ALERTA": "alerts", "TUTOR": "courses", "PROCESO": "dashboard", "INSCRIPCION": "enrollment",
+    "SEGURIDAD": "audit", "CLAVE": "users",
 }
 
 
@@ -44,10 +46,15 @@ def _out(n: NotificacionCola, nombre: str) -> dict:
     }
 
 
+def _no_leida():
+    # "leida IS NOT 1" no es válido en SQL Server; se pregunta por 0 o vacío
+    return or_(NotificacionCola.leida == False, NotificacionCola.leida.is_(None))  # noqa: E712
+
+
 @router.get("")
 def my_notifications(current_user: Usuario = Depends(get_current_user), db: Session = Depends(get_db)):
     base = db.query(NotificacionCola).filter(NotificacionCola.destinatario_id == current_user.id)
-    no_leidas = base.filter(NotificacionCola.leida.isnot(True)).count()
+    no_leidas = base.filter(_no_leida()).count()
     ultimas = base.order_by(NotificacionCola.fecha_creacion.desc(), NotificacionCola.id.desc()).limit(40).all()
     return {"no_leidas": no_leidas, "avisos": [_out(n, current_user.nombre_completo) for n in ultimas]}
 
@@ -67,7 +74,7 @@ def mark_read(notificacion_id: int, current_user: Usuario = Depends(get_current_
 @router.post("/leer-todas")
 def mark_all_read(current_user: Usuario = Depends(get_current_user), db: Session = Depends(get_db)):
     total = db.query(NotificacionCola).filter(
-        NotificacionCola.destinatario_id == current_user.id, NotificacionCola.leida.isnot(True)
+        NotificacionCola.destinatario_id == current_user.id, _no_leida()
     ).update({NotificacionCola.leida: True, NotificacionCola.fecha_lectura: datetime.now()}, synchronize_session=False)
     db.commit()
     return {"marcadas": total}
