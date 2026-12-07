@@ -32,3 +32,9 @@ backend/.env
 .idea/
 Thumbs.db
 Desktop.ini
+
+# Mapa del código que genera la herramienta graphify (se vuelve a crear solo; no es parte de la app)
+graphify-out/
+
+# Base de ciudades de MaxMind (se descarga con la cuenta de cada persona y se actualiza cada tanto)
+geoip/*.mmdb
