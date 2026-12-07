@@ -5,6 +5,7 @@ from fastapi.exception_handlers import http_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.core.config import settings
+from app.core.proteccion import proteger
 from app.services.scheduler import start_scheduler, shutdown_scheduler
 
 # Routers
@@ -39,7 +40,11 @@ async def lifespan(app: FastAPI):
     # Parada: apagar scheduler
     shutdown_scheduler()
 
+_con_docs = settings.MOSTRAR_DOCS or settings.ENVIRONMENT == "development"
 app = FastAPI(
+    docs_url="/docs" if _con_docs else None,
+    redoc_url=None,
+    openapi_url="/openapi.json" if _con_docs else None,
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
     description="API REST del Sistema de Gestión de Cursos Preparatorios para Programas de Maestría - UIDE",
@@ -49,15 +54,13 @@ app = FastAPI(
 # CORS Middleware (Soporte para cookies y solicitudes cruzadas)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:3000"
-    ],
+    allow_origins=[o.strip() for o in settings.ORIGENES_PERMITIDOS.split(",") if o.strip()],
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
 )
+# Encabezados de seguridad, HTTPS obligatorio (si se activa) y límite de peticiones por IP
+app.middleware("http")(proteger)
 
 # Seguridad: cada respuesta 403 (acceso denegado) queda en la bitácora para el administrador
 @app.exception_handler(StarletteHTTPException)

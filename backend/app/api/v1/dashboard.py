@@ -164,6 +164,7 @@ def get_dashboard_stats(current_user: Usuario = Depends(get_current_user), db: S
                     ).first()
                     item = {
                         "actividad_id": act.id,
+                        "curso_id": asig.curso_id,
                         "inscripcion_id": inscripcion.id,
                         "programa": programa,
                         "titulo": act.titulo,
@@ -180,6 +181,8 @@ def get_dashboard_stats(current_user: Usuario = Depends(get_current_user), db: S
                         "tipo": "ACTIVIDAD", "fecha": act.fecha_limite.strftime("%Y-%m-%d %H:%M"),
                         "titulo": act.titulo, "curso": asig.curso.nombre, "programa": programa,
                         "estado": item["estado_entrega"], "url": None,
+                        # Para abrir la actividad desde el calendario
+                        "actividad_id": act.id, "curso_id": asig.curso_id, "inscripcion_id": inscripcion.id,
                     })
                 for ses in db.query(MaterialCurso).filter(
                     MaterialCurso.curso_id == asig.curso_id, MaterialCurso.tipo == "SESION"

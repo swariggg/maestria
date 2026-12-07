@@ -4,13 +4,12 @@ Eventos de seguridad que revisa el administrador.
 Qué se registra (además de la bitácora general):
 - LOGIN_FALLIDO: contraseña equivocada, correo que no existe o cuenta desactivada.
 - BLOQUEO_CUENTA: la cuenta llegó al máximo de intentos y quedó bloqueada unos minutos.
-- ACCESO_NUEVO_LUGAR: alguien entró a una cuenta desde una ciudad, red y navegador que esa cuenta nunca había usado.
+- ACCESO_NUEVO_LUGAR: alguien entró a una cuenta desde una red y un navegador que esa cuenta nunca había usado.
 - ACCESO_DENEGADO: alguien con sesión pidió datos o acciones que su rol no permite (la app nunca
   muestra esos botones, así que casi siempre es alguien probando la API a mano).
 - ATAQUE_POSIBLE: muchos intentos fallidos desde una misma IP o contra varias cuentas.
 
-La ciudad sale de la IP solo si se configura una base GeoLite2 (GEOIP_DB_PATH en .env). Sin ella,
-"lugar nuevo" se decide por IP y navegador. En la red local siempre dice "Red local".
+"Lugar nuevo" se decide por IP y navegador. En la red local siempre dice "Red local".
 """
 import ipaddress
 import json
@@ -102,23 +101,6 @@ def navegador(user_agent: str) -> str:
     return f"{nav} en {so}"
 
 
-_lector = None
-
-
-def _lector_geoip():
-    global _lector
-    if _lector is None:
-        _lector = False
-        ruta = getattr(settings, "GEOIP_DB_PATH", "") or ""
-        if ruta and os.path.exists(ruta):
-            try:
-                import geoip2.database  # opcional: uv pip install geoip2
-                _lector = geoip2.database.Reader(ruta)
-            except Exception:
-                _lector = False
-    return _lector or None
-
-
 def ubicacion(ip: Optional[str]) -> Optional[str]:
     if not ip:
         return None
@@ -128,14 +110,7 @@ def ubicacion(ip: Optional[str]) -> Optional[str]:
         return None
     if direccion.is_private or direccion.is_loopback:
         return "Red local"
-    lector = _lector_geoip()
-    if not lector:
-        return None
-    try:
-        r = lector.city(ip)
-        return ", ".join(p for p in (r.city.name, r.country.name) if p) or None
-    except Exception:
-        return None
+    return None  # no se calcula la ciudad de una IP pública
 
 
 def _datos(registro: RegistroAuditoria) -> dict:
@@ -329,7 +304,7 @@ def _detalle(accion: str, d: dict) -> str:
     if accion == ATAQUE:
         return f"{d.get('intentos', 0)} intentos contra {len(d.get('cuentas', []))} cuenta(s)"
     if accion == ACCESO_NUEVO:
-        return "Ciudad, red o navegador que la cuenta no había usado"
+        return "Red o navegador que la cuenta no había usado"
     return ""
 
 

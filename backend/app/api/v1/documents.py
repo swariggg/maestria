@@ -15,6 +15,7 @@ import hashlib
 from datetime import datetime, date
 from typing import List
 from pydantic import BaseModel, Field
+from app.services.archivos import verificar_contenido, mime_seguro
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
@@ -290,6 +291,7 @@ async def upload_document(
     if not content:
         raise HTTPException(status_code=400, detail="El archivo está vacío.")
 
+    verificar_contenido(ext, content)
     sha256 = hashlib.sha256(content).hexdigest()
     nombre_seguro = f"doc_{uuid.uuid4().hex[:12]}_{sha256[:8]}.{ext}"
     ruta = os.path.join(settings.STORAGE_DIR, "documentos", nombre_seguro)
@@ -303,7 +305,7 @@ async def upload_document(
         nombre_original=file.filename,
         nombre_seguro=nombre_seguro,
         ruta_privada=ruta,
-        mime_type=file.content_type or "application/octet-stream",
+        mime_type=mime_seguro(ext),
         tamano_bytes=len(content),
         hash_sha256=sha256,
         estado_revision="PENDIENTE",
@@ -429,4 +431,4 @@ def download_document(documento_id: int, current_user: Usuario = Depends(get_cur
         usuario_id=current_user.id, accion="DESCARGA_ARCHIVO", entidad="DOCUMENTO_POSTULANTE", entidad_id=str(doc.id)
     ))
     db.commit()
-    return FileResponse(path=doc.ruta_privada, filename=doc.nombre_original, media_type=doc.mime_type)
+    return FileResponse(path=doc.ruta_privada, filename=doc.nombre_original, media_type=mime_seguro(os.path.splitext(doc.ruta_privada)[1].lstrip('.')))

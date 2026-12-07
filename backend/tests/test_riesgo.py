@@ -76,7 +76,8 @@ def test_dos_contactos_seguidos_sin_respuesta_es_riesgo_alto(client, escenario, 
 
 def test_actividad_por_vencer_pinta_amarillo_sin_abrir_alerta(client, escenario, db):
     _, insc_id = inscribir(client, db, "porvencer@gmail.com", escenario.conv_ia)
-    db.get(m.ActividadCurso, escenario.taller).fecha_limite = datetime.now() + timedelta(days=3, hours=2)
+    # Al final del día para que "en 3 días" no dependa de la hora a la que se corran las pruebas
+    db.get(m.ActividadCurso, escenario.taller).fecha_limite = (datetime.now() + timedelta(days=3)).replace(hour=23, minute=59)
     db.commit()
     resultado = evaluate_applicant_risk(db, insc_id)
     assert resultado["nivel_riesgo"] == "MEDIO"

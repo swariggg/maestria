@@ -55,16 +55,17 @@ services:
       DB_NOMBRE: app_maestria
       DB_USUARIO: sa
       DB_CLAVE: ${DB_CLAVE:-Maestria2026*Uide}
-      SECRET_KEY: ${SECRET_KEY:-cambie-esta-clave-en-el-servidor-real}
+      # Vacía = el sistema crea una clave aleatoria y la guarda en el volumen "archivos" (no queda en Git)
+      SECRET_KEY: ${SECRET_KEY:-}
+      # Ponga ambas en true cuando TI publique el sitio con HTTPS (cookie segura, redirección y HSTS)
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      FORZAR_HTTPS: ${FORZAR_HTTPS:-false}
       ENVIRONMENT: production
       DEBUG: "false"
       STORAGE_DIR: /app/storage/private
-      # Ciudad por IP (opcional): si en la carpeta geoip hay un GeoLite2-City.mmdb, se usa; si no, se ignora
-      GEOIP_DB_PATH: /app/geoip/GeoLite2-City.mmdb
       TZ: America/Guayaquil
     volumes:
       - archivos:/app/storage/private
-      - ./geoip:/app/geoip:ro
     restart: unless-stopped
 
   # Pantallas en React, servidas por Nginx. Nginx también pasa las llamadas /api al backend.

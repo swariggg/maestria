@@ -24,8 +24,8 @@ if os.environ.get("TEST_DATABASE_URL") and "prueba" not in _URL.lower() and "tes
 os.environ["DATABASE_URL"] = _URL
 os.environ["DB_SERVIDOR"] = ""            # que Docker no cambie la conexión de las pruebas
 os.environ["STORAGE_DIR"] = os.path.join(_CARPETA, "archivos")
-os.environ["GEOIP_DB_PATH"] = ""
 os.environ["ENVIAR_CORREOS"] = "false"
+os.environ["RATE_LIMIT_ACTIVO"] = "false"   # las pruebas inician sesión muchas veces desde la misma IP; test_proteccion lo enciende
 
 from sqlalchemy import BigInteger  # noqa: E402
 from sqlalchemy.ext.compiler import compiles  # noqa: E402

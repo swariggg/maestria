@@ -8,6 +8,7 @@ import os
 import uuid
 from datetime import datetime
 from typing import Optional
+from app.services.archivos import verificar_contenido, mime_seguro
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
 from fastapi.responses import FileResponse
 from sqlalchemy import case
@@ -99,13 +100,14 @@ async def create_material(
         contenido = await file.read()
         if len(contenido) > MAX_MB * 1024 * 1024:
             raise HTTPException(status_code=400, detail=f"El archivo supera {MAX_MB} MB.")
+        verificar_contenido(ext, contenido)
         carpeta = os.path.join(settings.STORAGE_DIR, "materiales")
         os.makedirs(carpeta, exist_ok=True)
         ruta = os.path.join(carpeta, f"mat_{uuid.uuid4().hex[:16]}.{ext}")
         with open(ruta, "wb") as f:
             f.write(contenido)
         m.nombre_original, m.ruta_privada = file.filename, ruta
-        m.mime_type = file.content_type or "application/octet-stream"
+        m.mime_type = mime_seguro(ext)
     db.add(m)
     db.flush()
     db.add(RegistroAuditoria(usuario_id=current_user.id, accion="CREAR_MATERIAL", entidad="MATERIAL_CURSO",
@@ -142,4 +144,4 @@ def download_material(material_id: int, current_user: Usuario = Depends(get_curr
     _curso_visible(db, current_user, m.curso_id)
     if not os.path.exists(m.ruta_privada):
         raise HTTPException(status_code=404, detail="El archivo ya no está en el almacenamiento.")
-    return FileResponse(path=m.ruta_privada, filename=m.nombre_original, media_type=m.mime_type)
+    return FileResponse(path=m.ruta_privada, filename=m.nombre_original, media_type=mime_seguro(os.path.splitext(m.ruta_privada)[1].lstrip('.')))

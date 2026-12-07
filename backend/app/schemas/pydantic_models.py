@@ -23,6 +23,7 @@ class RegisterRequest(BaseModel):
     titulo_tercer_nivel: Optional[str] = None
     universidad_origen: Optional[str] = None
     acepta_datos: bool = False
+    sitio_web: Optional[str] = None  # campo trampa para bots: las personas no lo ven ni lo llenan
 
 class RolOut(BaseModel):
     id: int

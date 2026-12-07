@@ -4,6 +4,7 @@ import uuid
 import hashlib
 from datetime import datetime
 from typing import List
+from app.services.archivos import verificar_contenido, mime_seguro
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, status
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
@@ -223,6 +224,8 @@ async def upload_evidence(
             detail=f"El archivo supera el tamaño máximo permitido de {actividad.tamano_max_mb} MB."
         )
 
+    verificar_contenido(ext, content)
+
     # Calcular Hash SHA-256
     sha256_hash = hashlib.sha256(content).hexdigest()
 
@@ -236,7 +239,7 @@ async def upload_evidence(
     es_tardia = ahora > actividad.fecha_limite
     archivo = dict(
         nombre_archivo_original=file.filename, nombre_archivo_seguro=secure_filename, ruta_privada=private_path,
-        tamano_bytes=tamano_bytes, mime_type=file.content_type or "application/octet-stream", hash_sha256=sha256_hash,
+        tamano_bytes=tamano_bytes, mime_type=mime_seguro(ext), hash_sha256=sha256_hash,
     )
 
     version = _guardar_version(db, asig_curso, actividad, ahora, es_tardia, archivo)
@@ -328,5 +331,5 @@ def download_evidence(
     return FileResponse(
         path=version.ruta_privada,
         filename=version.nombre_archivo_original,
-        media_type=version.mime_type
+        media_type=mime_seguro(os.path.splitext(version.ruta_privada)[1].lstrip('.'))
     )

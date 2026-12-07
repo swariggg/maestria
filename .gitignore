@@ -25,7 +25,17 @@ storage/private/materiales/*
 # Secretos y variables de entorno
 backend/.env
 .env
+.env.*
+!.env.example
+!.env.docker.example
+!backend/.env.example
 *.local
+.secret_key
+*.pem
+*.key
+*.pfx
+*.p12
+*.crt
 
 # IDEs y SO
 .vscode/
@@ -36,5 +46,3 @@ Desktop.ini
 # Mapa del código que genera la herramienta graphify (se vuelve a crear solo; no es parte de la app)
 graphify-out/
 
-# Base de ciudades de MaxMind (se descarga con la cuenta de cada persona y se actualiza cada tanto)
-geoip/*.mmdb

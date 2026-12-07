@@ -91,7 +91,7 @@ def login(credentials: LoginRequest, response: Response, request: Request, db: S
         max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
         expires=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
         samesite="lax",
-        secure=False # Cambiar a True en HTTPS producción
+        secure=settings.COOKIE_SECURE or settings.FORZAR_HTTPS  # True en cuanto el sitio use HTTPS
     )
 
     # Auditoría: IP, navegador y aviso si entra desde un lugar que la cuenta no había usado
@@ -104,7 +104,11 @@ def login(credentials: LoginRequest, response: Response, request: Request, db: S
     }
 
 @router.post("/register", response_model=UserOut)
-def register(data: RegisterRequest, db: Session = Depends(get_db)):
+def register(data: RegisterRequest, request: Request, db: Session = Depends(get_db)):
+    if data.sitio_web:
+        seguridad.registrar(db, "REGISTRO_BOT", request, None, {"correo": data.email})
+        db.commit()
+        raise HTTPException(status_code=400, detail="No se pudo completar el registro.")
     if not data.acepta_datos:
         raise HTTPException(status_code=400, detail="Debe aceptar la política de tratamiento de datos personales para registrarse.")
     validar_password(data.password)

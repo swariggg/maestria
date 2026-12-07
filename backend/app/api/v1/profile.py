@@ -2,6 +2,7 @@ import json
 import os
 import uuid
 from datetime import datetime, date
+from app.services.archivos import verificar_contenido, mime_seguro
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
@@ -128,13 +129,14 @@ async def upload_photo(file: UploadFile = File(...), current_user: Usuario = Dep
     contenido = await file.read()
     if len(contenido) > FOTO_MAX_MB * 1024 * 1024:
         raise HTTPException(status_code=400, detail=f"La foto supera {FOTO_MAX_MB} MB.")
+    verificar_contenido(ext, contenido)
     carpeta = os.path.join(settings.STORAGE_DIR, "fotos")
     os.makedirs(carpeta, exist_ok=True)
     ruta = os.path.join(carpeta, f"foto_{current_user.id}_{uuid.uuid4().hex[:10]}.{ext}")
     with open(ruta, "wb") as f:
         f.write(contenido)
     anterior = current_user.foto_ruta
-    current_user.foto_ruta, current_user.foto_mime = ruta, file.content_type.lower()
+    current_user.foto_ruta, current_user.foto_mime = ruta, mime_seguro(ext)
     db.commit()
     if anterior and anterior != ruta and os.path.exists(anterior):
         os.remove(anterior)
