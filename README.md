@@ -157,11 +157,11 @@ y repite el paso 1 de la opción B.
 | Sección | Qué muestra |
 |---|---|
 | **Dashboard** | Indicadores: postulantes, cursos activos, aprobados, en riesgo, cumplimiento, pendientes y seguimientos. |
-| **Mis actividades** (postulante) | Tablero de tareas por curso y agenda de la semana. Al tocar una actividad se abre ahí mismo, con su descripción y el lugar para subir el archivo. |
+| **Mis actividades** (postulante) | Tablero de tareas (por curso o por estado) y su avance general. Al tocar una actividad se abre ahí mismo, con su descripción y el lugar para subir el archivo. |
 | **Programas y cursos** | Programas, convocatorias, cursos, actividades, puntos, fechas límite y materiales. |
 | **Postulantes** | Ficha de cada postulante, semáforo de riesgo e historial de seguimientos. |
 | **Alertas** | Postulantes en riesgo alto o medio y el motivo. |
-| **Evidencias** | El postulante ve sus actividades por curso y las despliega para entregar (ver la sección siguiente). El tutor y la coordinación eligen al postulante, ven sus entregas y las califican. |
+| **Evidencias** | Solo para tutor, coordinación y administración: eligen al postulante, ven sus entregas y las califican. |
 | **Certificados** | Certificado de cada curso aprobado, que el tutor verifica. |
 | **Reportes** | Informe individual (PDF), matriz consolidada (Excel y PDF) e informe de trazabilidad (Excel y PDF). |
 | **Usuarios** y **Configuración** | Cuentas de coordinadores y tutores, y parámetros como días de inactividad o días de recordatorio. |
@@ -176,9 +176,10 @@ Si el equipo no tiene Times New Roman (por ejemplo un servidor Linux), se usa Ti
 
 ## Entregar una actividad (postulante)
 
-La actividad se abre con todo lo que hace falta, sin elegir nada en otra pantalla. Se puede abrir desde **Mis actividades**
-(tocando la tarjeta, la agenda o el botón **Entregar ahora**, que abre la próxima que vence) o desde **Evidencias**
-(se despliega en la lista del curso). Muestra:
+La actividad se abre con todo lo que hace falta, sin elegir nada en otra pantalla. Se puede abrir desde el **Dashboard**
+(tocando un pendiente de "Mis Actividades y Fechas Límite" o una entrega del calendario: abre la página de la actividad,
+con el botón **Volver al Dashboard**), desde **Mis actividades** (tocando la tarjeta o el botón **Entregar ahora**,
+que abre la próxima que vence). Muestra:
 
 - El título, los puntos, la fecha de entrega, el estado, los intentos usados y desde cuándo y hasta cuándo está disponible.
 - **Detalles**: las instrucciones del tutor, la rúbrica (si tiene) y los formatos y el tamaño que admite.
@@ -207,7 +208,7 @@ Cada solicitud queda en la bitácora de **Seguridad**.
 ## Apelar una nota
 
 El postulante no apela dentro de la app: se lo explica al tutor por sus medios de contacto. Para que sea fácil, junto a cada
-calificación (en **Evidencias**, en la nota de cada curso y en cada actividad calificada) hay un botón **Contactar al tutor**
+calificación (en la nota de cada curso y en cada actividad calificada) hay un botón **Contactar al tutor**
 que lleva directo a la tarjeta del tutor del curso, con su correo, Teams, teléfono y horario de atención.
 
 ---
@@ -218,7 +219,7 @@ Casi no se usan, pero están listas por si se necesitan. La nota es para todo el
 
 1. En **Programas y cursos**, al crear o editar una actividad, el tutor marca **Actividad grupal**. Esa opción ya no se puede cambiar cuando hay entregas.
 2. En cada curso hay una sección **Grupos**. Los postulantes crean un grupo (le ponen nombre) o entran a uno que tenga lugar, y pueden salir. Cada grupo admite hasta 3 personas; el administrador cambia ese número en **Configuración** (`INTEGRANTES_POR_GRUPO`, de 2 a 10). Cada postulante está en un solo grupo por curso.
-3. Para entregar una actividad grupal hay que estar en un grupo. Cualquier integrante sube el archivo **una sola vez** y le llega a todos: cada uno lo ve en sus Evidencias y recibe un aviso en la campana.
+3. Para entregar una actividad grupal hay que estar en un grupo. Cualquier integrante sube el archivo **una sola vez** y le llega a todos: cada uno lo ve en sus actividades y recibe un aviso en la campana.
 4. El tutor califica una sola vez y la **misma nota, observaciones y rúbrica** quedan en todos los integrantes. Si recalifica, cambia para todo el grupo. El avance, el semáforo y los certificados de cada persona se recalculan solos.
 5. Cuando el grupo entrega su primera actividad grupal, sus integrantes quedan fijos (nadie entra ni sale), para que la nota no cambie de dueños. Si hay un problema, se habla con el tutor.
 6. Quien tenga su proceso cerrado (retirado, por ejemplo) no recibe la entrega ni la nota. Las actividades individuales no cambian.
@@ -248,6 +249,23 @@ La melena y la cola se mecen solas; los colores y las formas están todos en `He
 
 ---
 
+## Privacidad, cookies, accesibilidad y créditos
+
+En el pie de todas las pantallas hay cuatro páginas informativas (`frontend/src/pages/LegalPages.jsx`): **Política de privacidad**, **Términos y condiciones**,
+**Cookies y almacenamiento** y **Créditos y derechos de autor**. Se pueden abrir también antes de iniciar sesión.
+
+- **Cookies y consentimiento:** la app solo usa la cookie de sesión (`access_token`, HttpOnly) y cuatro datos del navegador (`access_token`, `user`, `henry_escondido`, `henry_visto`).
+  Todo es estrictamente necesario o una preferencia del usuario, así que **no lleva aviso de cookies que aceptar**. No hay analítica, publicidad ni píxeles.
+  Si algún día se agrega alguna, hay que pedir consentimiento antes de activarla y actualizar la página de cookies y la de privacidad.
+- **Terceros:** la app ya no carga nada de Google. La tipografía Source Sans 3 está en `frontend/public/fonts` (licencia SIL OFL; se declara en `frontend/src/fonts.css`).
+  Solo se llama a servicios externos si el usuario toca un enlace (Teams, sesiones en línea, enlaces de perfil).
+- **Contacto para datos personales:** para mostrar un correo de la UIDE en la política de privacidad, escríbalo en la constante `CONTACTO` al inicio de `LegalPages.jsx`.
+  Mientras esté vacía, la página dice que se haga por la coordinación del programa.
+- **Si el código cambia, estas páginas también:** las páginas dicen lo que la app hace hoy (qué datos guarda, quién los ve, que el estado del proceso se calcula automáticamente, etc.).
+- **Accesibilidad:** enlace "Saltar al contenido", foco visible con el teclado, botón real en las tarjetas de curso y etiquetas enlazadas a cada campo de los formularios
+  (`frontend/src/utils/etiquetas.js`). Se revisó con la herramienta axe-core en el inicio de sesión y en las pantallas de postulante y administrador: queda solo el aviso de orden de encabezados (nivel «moderado»).
+  Contraste: los colores de texto y fondo de la marca cumplen 4.5:1 (nivel AA); se oscureció la tarjeta de vidrio del inicio de sesión y el texto de ayuda de los campos para llegar a ese nivel.
+
 ## Seguridad (solo administrador)
 
 La pantalla muestra primero lo que hay que revisar y deja la bitácora completa al final:
@@ -263,30 +281,25 @@ Reglas:
 - 10 fallas desde una misma IP, o fallas contra 3 cuentas distintas, en 24 horas generan un aviso de posible ataque.
 - Si alguien entra a su cuenta desde una red y un navegador que nunca había usado, recibe un aviso en la campana.
 
-### Ciudad de cada inicio de sesión (opcional y gratis)
-
-Sin esto la sección funciona igual: compara la IP y el navegador. Con esto, además, muestra la ciudad aproximada de cada
-inicio de sesión y avisa cuando alguien entra desde una ciudad nueva. Paso a paso:
-
-1. Crea una cuenta gratuita de GeoLite en https://www.maxmind.com/en/create-account y confirma tu correo.
-2. Entra a tu cuenta y abre **Download Databases** (https://www.maxmind.com/en/accounts/current/geoip/downloads).
-3. En la fila de **GeoLite City**, descarga el archivo comprimido (formato `.mmdb`, GZIP) y descomprímelo
-   (con 7-Zip o similar) hasta encontrar `GeoLite2-City.mmdb`.
-4. Copia ese archivo a la carpeta **`geoip`** del proyecto.
-5. **Con Docker:** `docker compose up -d --build` y después `docker compose restart backend`. No hay nada más que configurar.
-   **Sin Docker:** `pip install -r requirements.txt` y en `backend\.env` escribe `GEOIP_DB_PATH="C:\ruta\GeoLite2-City.mmdb"`.
-6. Comprueba: entra desde un celular con datos móviles y mira en **Seguridad > Bitácora completa** la ciudad de ese inicio de sesión.
-
-Cosas que conviene saber:
-
-- La ciudad solo se ve con **IPs públicas**, es decir, cuando la app está en un servidor y las personas entran por internet.
-  Probando en tu computadora siempre aparece "Red local".
-- La ciudad es aproximada: a veces es la del proveedor de internet y no la de la persona.
-- MaxMind pide mantener la base al día (borrar las versiones viejas poco después de cada actualización). Repite los pasos 2 a 5
-  cada mes, o instala su programa `geoipupdate` en el servidor con tu clave de licencia (la creas en la misma cuenta).
-- El archivo `.mmdb` **no se sube a GitHub**: ya está en el `.gitignore`.
-
 ---
+
+## Medidas de seguridad de la aplicación
+
+Lo que ya hace el sistema (se prueba en `backend/tests/test_proteccion.py`):
+
+- **Claves y secretos fuera de Git**: ya no hay ninguna clave dentro del código. La clave que firma las sesiones se crea sola, aleatoria, la primera vez y se guarda en `storage/private/.secret_key` (en Docker, en el volumen `archivos`); `.gitignore` bloquea `.env`, `.env.*`, `.secret_key`, `.pem`, `.key`, `.crt`. Si alguna vez copió una clave real a un archivo y la subió, cámbiela: lo que entra a Git queda en el historial.
+- **Contraseñas** con bcrypt (costo 12); nunca se devuelven en la API.
+- **Todas las rutas exigen sesión** salvo iniciar sesión, registrarse, pedir clave olvidada, verificar un certificado y el health check. Además cada rol solo ve sus registros (coordinador: sus programas; tutor: sus cursos; postulante: lo suyo).
+- **Cookie de sesión** HttpOnly, SameSite=Lax y `Secure` cuando se activa `COOKIE_SECURE`.
+- **Límite de peticiones por IP**: 300 por minuto en general y 20 por minuto en inicio de sesión, registro y clave olvidada (responde 429). Además la cuenta se bloquea 5 intentos fallidos.
+- **Contra bots**: ese límite y un campo trampa oculto en el registro.
+- **Archivos subidos**: se revisa el contenido real (no solo la extensión), se rechazan HTML, SVG, scripts y ejecutables, el tipo que se declara al descargar sale de la extensión y se descargan como adjunto.
+- **Encabezados de seguridad** (CSP, nosniff, no incrustar en otros sitios, sin caché de datos personales) en la API y en Nginx. Archivos ocultos (`.env`, `.git`) no se sirven.
+- **Documentación de la API (/docs)** apagada en el servidor; solo en desarrollo.
+- **Consultas SQL** siempre con parámetros (SQLAlchemy), sin armar SQL con texto del usuario; entradas validadas con Pydantic y cédula con dígito verificador.
+- **HTTPS**: el código está listo. Cuando TI publique el sitio con certificado, en `.env` ponga `COOKIE_SECURE=true` y `FORZAR_HTTPS=true` (redirige a https y envía HSTS) y active la línea `Strict-Transport-Security` de `frontend/nginx.conf`.
+
+Revisar de vez en cuando las dependencias: `cd backend && pip install pip-audit && pip-audit -r requirements.txt` y `cd frontend && npm audit --omit=dev`.
 
 ## Pruebas automáticas
 
@@ -428,7 +441,6 @@ frontend/    Pantallas en React (Dockerfile y nginx.conf para Docker)
   src/pages/            Una pantalla por sección
   src/components/       Piezas que se repiten (semáforo, campana, lista de ciudades...)
   src/components/henry/ Henry, la mascota, y sus animaciones
-geoip/       Aquí va GeoLite2-City.mmdb si quieres ver la ciudad de cada acceso (no se sube a git)
 storage/     Archivos que suben los usuarios (no se suben a git)
 ```
 
@@ -438,3 +450,5 @@ storage/     Archivos que suben los usuarios (no se suben a git)
 
 - Actividades grupales: ya están hechas con la regla que se definió (nota para todo el grupo, grupos de unas 3 personas). Conviene confirmar con la UIDE si coincide con su forma de trabajar.
 - Inicio de sesión con la cuenta institucional de Microsoft y conexión con el correo institucional.
+- Privacidad: confirmar con la UIDE quién es la responsable del tratamiento de los datos, el correo de contacto para derechos sobre datos personales, cuánto tiempo se conservan los datos
+  y la base legal. Hoy la política dice que la UIDE es la responsable y que los datos se conservan mientras dure el proceso y lo que la UIDE necesite.
