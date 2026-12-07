@@ -1,108 +1,88 @@
+"""
+Piezas básicas: contraseñas, sesión (token), cédula y que ninguna ruta quede abierta sin querer.
+No necesitan escenario.
+"""
+import re
+from datetime import timedelta
+
 import pytest
-from app.core.security import verify_password, get_password_hash, create_access_token, decode_access_token
-from app.core.database import SessionLocal
-from app.services.risk_engine import evaluate_applicant_risk, evaluate_all_active_applicants
-from app.services.notification_service import check_and_send_deadline_reminders
-from app.services.report_generator import generate_individual_pdf_report, generate_consolidated_excel_report
-from app.models.entities import Inscripcion, Usuario, ActividadCurso, CursoPreparatorio
+from fastapi import HTTPException
+
+from app.core.security import create_access_token, decode_access_token, get_password_hash, verify_password
+from app.services import parametros
+from app.services.validaciones import cedula_valida, validar_password
+from conftest import API, cedula_valida as generar_cedula
 
 
-def test_password_hashing():
-    pwd = "TestSecurePassword123!"
-    hashed = get_password_hash(pwd)
-    assert verify_password(pwd, hashed) is True
-    assert verify_password("WrongPassword!", hashed) is False
+def test_la_contrasena_se_guarda_cifrada_y_solo_la_correcta_entra():
+    cifrada = get_password_hash("ClaveSegura2026")
+    assert cifrada != "ClaveSegura2026" and cifrada.startswith("$2")
+    assert verify_password("ClaveSegura2026", cifrada) is True
+    assert verify_password("claveSegura2026", cifrada) is False
 
-def test_jwt_token_generation_and_decoding():
-    data = {"sub": "42", "rol": "ADMIN", "email": "test@uide.edu.ec"}
-    token = create_access_token(data)
-    decoded = decode_access_token(token)
-    assert decoded is not None
-    assert decoded["sub"] == "42"
-    assert decoded["rol"] == "ADMIN"
-    assert decoded["email"] == "test@uide.edu.ec"
 
-def test_database_connection_and_seeded_admin():
-    db = SessionLocal()
-    try:
-        admin = db.query(Usuario).filter(Usuario.email == "admin@uide.edu.ec").first()
-        assert admin is not None
-        assert admin.rol.codigo == "ADMIN"
-        assert verify_password("Demo2026!", admin.password_hash) is True
-    finally:
-        db.close()
+def test_la_contrasena_necesita_ocho_caracteres_con_letra_y_numero():
+    validar_password("Clave2026")
+    for mala in ("Corta1", "solamenteletras", "1234567890"):
+        with pytest.raises(HTTPException):
+            validar_password(mala)
 
-def test_risk_evaluation_zambrano_high_risk():
-    db = SessionLocal()
-    try:
-        zambrano = db.query(Usuario).filter(Usuario.email == "postulante.zambrano@uide.edu.ec").first()
-        assert zambrano is not None
-        inscripcion = db.query(Inscripcion).filter(Inscripcion.postulante_id == zambrano.id).first()
-        assert inscripcion is not None
 
-        resultado = evaluate_applicant_risk(db, inscripcion.id)
-        assert resultado["nivel_riesgo"] == "ALTO"
-        assert "Inactividad" in resultado["motivo_riesgo"] or "contactos" in resultado["motivo_riesgo"]
-    finally:
-        db.close()
+def test_el_token_de_sesion_guarda_quien_es_y_su_rol():
+    token = create_access_token({"sub": "42", "rol": "TUTOR"})
+    datos = decode_access_token(token)
+    assert datos["sub"] == "42" and datos["rol"] == "TUTOR"
 
-def test_risk_evaluation_perez_low_risk():
-    db = SessionLocal()
-    try:
-        perez = db.query(Usuario).filter(Usuario.email == "postulante.perez@uide.edu.ec").first()
-        assert perez is not None
-        inscripcion = db.query(Inscripcion).filter(Inscripcion.postulante_id == perez.id).first()
-        assert inscripcion is not None
 
-        # Se evalúa en el momento en que se cargaron los datos de demostración (las fechas
-        # del seed son relativas a ese día), así el resultado no depende de cuándo corra el test.
-        resultado = evaluate_applicant_risk(db, inscripcion.id, ahora=inscripcion.fecha_ultimo_avance)
-        assert resultado["nivel_riesgo"] == "BAJO"
-    finally:
-        db.close()
+def test_un_token_vencido_o_alterado_no_sirve():
+    vencido = create_access_token({"sub": "1"}, expires_delta=timedelta(seconds=-1))
+    assert decode_access_token(vencido) is None
+    alterado = create_access_token({"sub": "1"})[:-3] + "abc"
+    assert decode_access_token(alterado) is None
 
-def test_activity_weighting_sum_validation():
-    db = SessionLocal()
-    try:
-        curso = db.query(CursoPreparatorio).filter(CursoPreparatorio.codigo == "CURSO-IA-101").first()
-        assert curso is not None
-        actividades = db.query(ActividadCurso).filter(ActividadCurso.curso_id == curso.id).all()
-        suma_ponderaciones = sum(float(a.ponderacion) for a in actividades)
-        # La suma debe ser exactamente 100.0%
-        assert suma_ponderaciones == float(curso.ponderacion_total)
-    finally:
-        db.close()
 
-def test_deadline_reminders_idempotency():
-    db = SessionLocal()
-    try:
-        resultado1 = check_and_send_deadline_reminders(db)
-        assert "recordatorios_enviados" in resultado1
-        # La segunda ejecución inmediata no debe duplicar recordatorios para la misma fecha
-        resultado2 = check_and_send_deadline_reminders(db)
-        assert resultado2["recordatorios_enviados"] == 0
-    finally:
-        db.close()
+def test_cedula_ecuatoriana():
+    assert cedula_valida("1710034065") is True           # dígito verificador correcto
+    assert cedula_valida("1710034066") is False          # dígito verificador incorrecto
+    assert cedula_valida("2510034065") is False          # provincia 25 no existe
+    assert cedula_valida("1780034065") is False          # tercer dígito 8 no es persona natural
+    assert cedula_valida("171003406") is False           # 9 dígitos
+    assert all(cedula_valida(generar_cedula(n)) for n in range(1, 200))
 
-def test_generate_individual_pdf():
-    db = SessionLocal()
-    try:
-        perez = db.query(Usuario).filter(Usuario.email == "postulante.perez@uide.edu.ec").first()
-        inscripcion = db.query(Inscripcion).filter(Inscripcion.postulante_id == perez.id).first()
-        pdf_stream = generate_individual_pdf_report(db, inscripcion.id)
-        content = pdf_stream.getvalue()
-        assert len(content) > 1000
-        assert content.startswith(b"%PDF")
-    finally:
-        db.close()
 
-def test_generate_consolidated_excel():
-    db = SessionLocal()
-    try:
-        excel_stream = generate_consolidated_excel_report(db)
-        content = excel_stream.getvalue()
-        assert len(content) > 1000
-        # Validar firma de archivo ZIP / XLSX
-        assert content.startswith(b"PK\x03\x04")
-    finally:
-        db.close()
+def test_los_parametros_rechazan_valores_fuera_de_rango():
+    assert parametros.validar_valor("DIAS_RECORDATORIO", "1, 5,15,5") == "15,5,1"
+    with pytest.raises(ValueError):
+        parametros.validar_valor("DIAS_INACTIVIDAD_RIESGO", "abc")
+    with pytest.raises(ValueError):
+        parametros.validar_valor("DIAS_RECORDATORIO", "0,5")
+
+
+# Rutas que se pueden usar sin iniciar sesión, a propósito
+RUTAS_PUBLICAS = {
+    ("GET", "/"),
+    ("GET", "/api/v1/health"),
+    ("POST", "/api/v1/auth/login"),
+    ("POST", "/api/v1/auth/register"),
+    ("POST", "/api/v1/auth/olvide-clave"),                          # pedir que el administrador restablezca la contraseña
+    ("GET", "/api/v1/reportes/certificado/verificar/{codigo}"),   # verificar un certificado impreso
+}
+
+
+def test_ninguna_ruta_queda_abierta_sin_iniciar_sesion(client):
+    from app.main import app
+    abiertas, revisadas = [], 0
+    for ruta, metodos in app.openapi()["paths"].items():
+        for metodo in metodos:
+            if (metodo.upper(), ruta) in RUTAS_PUBLICAS:
+                continue
+            revisadas += 1
+            r = client.request(metodo.upper(), re.sub(r"\{[^}]+\}", "1", ruta))
+            if r.status_code != 401:
+                abiertas.append(f"{metodo.upper()} {ruta} -> {r.status_code}")
+    assert revisadas > 80
+    assert abiertas == [], "Rutas que responden sin sesión: " + "; ".join(abiertas)
+
+
+def test_la_api_responde(client):
+    assert client.get(f"{API}/health").json()["status"] == "healthy"
