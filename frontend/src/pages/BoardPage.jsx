@@ -1,32 +1,13 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import {
-  KanbanSquare, CalendarDays, AlertTriangle, CheckCircle2, Clock, RotateCcw, XCircle, Lock, Circle, ChevronLeft, ChevronRight, Upload,
-} from 'lucide-react';
+import { KanbanSquare, CalendarDays, ChevronLeft, ChevronRight, Upload } from 'lucide-react';
 import { api } from '../services/api';
+import { ESTADOS, TIPOS, COLORES, siguienteParaEntregar } from '../utils/estadosActividad';
+import { ActividadModal } from '../components/ActividadPanel';
 import Henry from '../components/henry/Henry';
 import HenryAviso from '../components/henry/HenryAviso';
 import './BoardPage.css';
 
-// Colores de la marca UIDE para distinguir cada curso
-const COLORES = [
-  { color: '#910048', tinte: '#F7E6EE' },
-  { color: '#002D72', tinte: '#E6ECF5' },
-  { color: '#B07F00', tinte: '#FDF5DC' },
-  { color: '#5B2C6F', tinte: '#F1E9F5' },
-  { color: '#00737A', tinte: '#E3F3F4' },
-];
-
-const ESTADOS = {
-  PENDIENTE: { label: 'Por entregar', icon: Circle, color: 'var(--color-navy)' },
-  POR_CORREGIR: { label: 'Por corregir', icon: RotateCcw, color: 'var(--status-warning-text)' },
-  EN_REVISION: { label: 'Entregada, en revisión', icon: Clock, color: 'var(--text-sec)' },
-  APROBADA: { label: 'Aprobada', icon: CheckCircle2, color: 'var(--status-success-text)' },
-  RECHAZADA: { label: 'Rechazada', icon: XCircle, color: 'var(--status-danger-text)' },
-  VENCIDA: { label: 'Vencida sin entregar', icon: AlertTriangle, color: 'var(--status-danger-text)' },
-  PROXIMA: { label: 'Aún no abre', icon: Lock, color: 'var(--text-sec)' },
-};
 const COLUMNAS_ESTADO = ['PENDIENTE', 'POR_CORREGIR', 'EN_REVISION', 'APROBADA', 'VENCIDA'];
-const TIPOS = { ASIGNACION: 'Asignación', PRUEBA: 'Prueba', PROYECTO: 'Proyecto', INDIVIDUAL: 'Asignación' };
 
 const inicioDia = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
 const inicioSemana = (d) => { const x = inicioDia(d); const dia = (x.getDay() + 6) % 7; x.setDate(x.getDate() - dia); return x; };
@@ -80,12 +61,13 @@ function Anillos({ cursos, colorDe, porcentaje, aprobadas, total }) {
   );
 }
 
-export default function BoardPage({ onNavigate }) {
+export default function BoardPage({ onNavigate, onIrACurso }) {
   const [datos, setDatos] = useState(null);
   const [error, setError] = useState(null);
   const [vista, setVista] = useState(() => { try { return localStorage.getItem('vista_tablero') || 'tablero'; } catch { return 'tablero'; } });
   const [agrupar, setAgrupar] = useState('curso');
   const [semana, setSemana] = useState(() => inicioSemana(new Date()));
+  const [abierta, setAbierta] = useState(null); // actividad abierta en la ventana de entrega
 
   useEffect(() => {
     api.getBoard().then(setDatos).catch((e) => setError(e.message));
@@ -104,7 +86,14 @@ export default function BoardPage({ onNavigate }) {
   if (!datos) return <div style={{ textAlign: 'center', padding: '60px' }}>Cargando sus actividades...</div>;
 
   const hoy = new Date(datos.hoy);
-  const irAEntregar = () => onNavigate && onNavigate('evidences');
+  const recargar = () => api.getBoard().then(setDatos).catch(() => {});
+  // Al tocar una actividad se abre aquí mismo, con su descripción y el lugar para subir el archivo
+  const abrirActividad = (a) => setAbierta(a);
+  // Los botones "Entregar" abren la próxima actividad que vence; si no hay ninguna, llevan a Evidencias
+  const irAEntregar = () => {
+    const siguiente = siguienteParaEntregar(datos.actividades);
+    if (siguiente) setAbierta(siguiente); else if (onNavigate) onNavigate('evidences');
+  };
   const vencidas = datos.actividades.filter((a) => a.estado === 'VENCIDA').length;
   const todoAprobado = datos.resumen.total > 0 && datos.resumen.aprobadas === datos.resumen.total;
 
@@ -113,8 +102,8 @@ export default function BoardPage({ onNavigate }) {
     const Icono = est.icon;
     const limite = new Date(a.fecha_limite);
     return (
-      <button type="button" className="kanban-card" style={{ '--card-color': colorDe(a.curso_id).color }} onClick={irAEntregar}
-        title="Ir a Evidencias para entregar o ver la calificación">
+      <button type="button" className="kanban-card" style={{ '--card-color': colorDe(a.curso_id).color }} onClick={() => abrirActividad(a)}
+        title="Abrir la actividad para ver su descripción, entregar o ver la calificación">
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
           <span className="kc-title">{a.titulo}</span>
           {(a.vence_pronto || a.estado === 'VENCIDA') && (
@@ -245,7 +234,7 @@ export default function BoardPage({ onNavigate }) {
                     const est = ESTADOS[a.estado] || ESTADOS.PENDIENTE;
                     const Icono = est.icon;
                     return (
-                      <button type="button" key={`${a.inscripcion_id}-${a.id}`} className="agenda-item" style={{ '--item-color': color, '--item-tint': tinte }} onClick={irAEntregar}>
+                      <button type="button" key={`${a.inscripcion_id}-${a.id}`} className="agenda-item" style={{ '--item-color': color, '--item-tint': tinte }} onClick={() => abrirActividad(a)}>
                         <span className="agenda-course">{c.nombre}</span>
                         <Icono size={20} color={est.color} aria-label={est.label} />
                         <span style={{ minWidth: 0 }}>
@@ -281,7 +270,8 @@ export default function BoardPage({ onNavigate }) {
                 {g.items.map((a) => {
                   const { color, tinte } = colorDe(a.curso_id);
                   return (
-                    <div className="due-card" key={`${a.inscripcion_id}-${a.id}`} style={{ '--item-color': color, '--item-tint': tinte }}>
+                    <div className="due-card" key={`${a.inscripcion_id}-${a.id}`} style={{ '--item-color': color, '--item-tint': tinte, cursor: 'pointer' }}
+                      role="button" tabIndex={0} onClick={() => abrirActividad(a)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirActividad(a); } }}>
                       <div className="dc-course">{cursoDe(a.curso_id).nombre}</div>
                       <div className="dc-title">{a.titulo}</div>
                       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -296,6 +286,7 @@ export default function BoardPage({ onNavigate }) {
           </div>
         </div>
       )}
+      <ActividadModal resumen={abierta} onClose={() => setAbierta(null)} onCambio={recargar} onIrACurso={onIrACurso} />
     </div>
   );
 }

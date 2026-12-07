@@ -6,6 +6,7 @@ import DashboardPage from './pages/DashboardPage';
 import ApplicantsPage from './pages/ApplicantsPage';
 import CoursesPage from './pages/CoursesPage';
 import EvidencesPage from './pages/EvidencesPage';
+import MisEntregasPage from './pages/MisEntregasPage';
 import ReportsPage from './pages/ReportsPage';
 import AuditPage from './pages/AuditPage';
 import AlertsPage from './pages/AlertsPage';
@@ -31,6 +32,8 @@ export default function App() {
   // Animación de entrada de tarjetas al cambiar de sección o al bajar
   useScrollReveal('.page-body', [activeTab, user?.id, loading]);
   useEffect(() => { if (activeTab !== 'courses') setCursoDestino(null); }, [activeTab]);
+  // Lleva a una parte de Mis cursos: el contacto del tutor o los grupos
+  const irACurso = (cursoId, seccion) => { setCursoDestino({ cursoId, seccion }); setActiveTab('courses'); };
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -131,8 +134,10 @@ export default function App() {
         {activeTab === 'enrollment' && <EnrollmentPage />}
         {activeTab === 'applicants' && <ApplicantsPage user={user} />}
         {activeTab === 'courses' && <CoursesPage user={user} destino={cursoDestino} />}
-        {activeTab === 'board' && <BoardPage onNavigate={setActiveTab} />}
-        {activeTab === 'evidences' && <EvidencesPage user={user} onIrACurso={(cursoId, seccion) => { setCursoDestino({ cursoId, seccion }); setActiveTab('courses'); }} />}
+        {activeTab === 'board' && <BoardPage onNavigate={setActiveTab} onIrACurso={irACurso} />}
+        {activeTab === 'evidences' && (user.rol?.codigo === 'POSTULANTE'
+          ? <MisEntregasPage onIrACurso={irACurso} />
+          : <EvidencesPage user={user} />)}
         {activeTab === 'certificates' && <CertificatesPage user={user} />}
         {activeTab === 'reports' && <ReportsPage user={user} />}
         {activeTab === 'profile' && <ProfilePage user={user} />}
