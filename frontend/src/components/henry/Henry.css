@@ -6,19 +6,25 @@
 .henry .h-cuerpo { transform-box: fill-box; transform-origin: 50% 100%; }
 .henry .h-sombra { transform-box: fill-box; transform-origin: 50% 50%; }
 .henry .h-cabeza { transform-box: fill-box; transform-origin: 50% 85%; }
-.henry .h-brazo { transform-box: fill-box; transform-origin: 50% 6px; transition: transform 0.35s ease; }
-.henry .h-cresta { transform-box: fill-box; transform-origin: 50% 100%; }
+.henry .h-brazo { transform-box: fill-box; transform-origin: 50% 11%; transition: transform 0.35s ease; }
+.henry .h-cresta { transform-box: fill-box; transform-origin: 60% 90%; }   /* copete (flequillo) */
+.henry .h-melena { transform-box: fill-box; transform-origin: 12% 10%; }    /* melena de atrás */
+.henry .h-cola { transform-box: fill-box; transform-origin: 0% 100%; }
 .henry .h-ojos { transform-box: fill-box; transform-origin: 50% 50%; }
 .henry .h-gafas { transition: transform 0.35s ease; }
 
-/* Brazos abajo, un poco abiertos */
-.henry .h-brazo-izq { transform: rotate(16deg); }
-.henry .h-brazo-der { transform: rotate(-16deg); }
+/* Patas delanteras (mangas) abajo, casi rectas */
+.henry .h-brazo-izq { transform: rotate(3deg); }
+.henry .h-brazo-der { transform: rotate(-3deg); }
 
 /* Todos parpadean de vez en cuando */
 .henry-feliz .h-ojos, .henry-saludando .h-ojos, .henry-animando .h-ojos { animation: henry-parpadeo 4.6s infinite; }
 
-/* ---------- feliz: respira y mueve la cresta ---------- */
+/* La melena y la cola se mecen siempre, como con una brisa suave */
+.henry .h-melena { animation: henry-melena 3.6s ease-in-out infinite; }
+.henry .h-cola { animation: henry-cola 2.8s ease-in-out infinite; }
+
+/* ---------- feliz: respira y mueve el copete ---------- */
 .henry-feliz .h-cuerpo { animation: henry-respira 3.2s ease-in-out infinite; }
 .henry-feliz .h-cresta { animation: henry-cresta 3.2s ease-in-out infinite; }
 
@@ -31,12 +37,13 @@
 .henry-animando .h-cuerpo { animation: henry-salto 1.6s cubic-bezier(0.3, 0, 0.3, 1) infinite; }
 .henry-animando .h-sombra { animation: henry-sombra 1.6s cubic-bezier(0.3, 0, 0.3, 1) infinite; }
 .henry-animando .h-brazo-izq { animation: henry-pompon-izq 0.8s ease-in-out infinite; }
-.henry-animando .h-brazo-der { animation: henry-pompon-der 0.8s ease-in-out infinite; }
+.henry-animando .h-brazo-der { animation: henry-pompon-der 0.8s ease-in-out 0.4s infinite; }
 .henry-animando .h-cresta { animation: henry-cresta 0.8s ease-in-out infinite; }
+.henry-animando .h-cola, .henry-celebrando .h-cola { animation-duration: 0.7s; }
 
 /* ---------- celebrando: brazos arriba, salto y confeti ---------- */
-.henry-celebrando .h-brazo-izq { transform: rotate(150deg); }
-.henry-celebrando .h-brazo-der { transform: rotate(-150deg); }
+.henry-celebrando .h-brazo-izq { transform: rotate(112deg); }
+.henry-celebrando .h-brazo-der { transform: rotate(-112deg); }
 .henry-celebrando .h-cuerpo { animation: henry-salto 1.2s cubic-bezier(0.3, 0, 0.3, 1) infinite; }
 .henry-celebrando .h-sombra { animation: henry-sombra 1.2s cubic-bezier(0.3, 0, 0.3, 1) infinite; }
 .henry-celebrando .h-confeti rect { transform-box: fill-box; transform-origin: 50% 50%; animation: henry-confeti 1.6s ease-in infinite; }
@@ -45,20 +52,28 @@
 .henry-preocupado .h-cabeza { animation: henry-tiembla 0.5s ease-in-out infinite; }
 .henry-preocupado .h-ojos { animation: henry-parpadeo 3s infinite; }
 .henry-preocupado .h-sudor { animation: henry-sudor 1.8s ease-in infinite; }
-.henry-preocupado .h-brazo-izq { transform: rotate(34deg); }
-.henry-preocupado .h-brazo-der { transform: rotate(-34deg); }
+.henry-preocupado .h-brazo-izq { transform: rotate(10deg); }
+.henry-preocupado .h-brazo-der { transform: rotate(-10deg); }
 
 @keyframes henry-respira {
   0%, 100% { transform: scale(1, 1); }
   50% { transform: scale(1.015, 1.025); }
 }
 @keyframes henry-cresta {
-  0%, 100% { transform: rotate(-3deg); }
-  50% { transform: rotate(4deg); }
+  0%, 100% { transform: rotate(-1.2deg); }
+  50% { transform: rotate(1.6deg); }
+}
+@keyframes henry-melena {
+  0%, 100% { transform: rotate(-1.5deg); }
+  50% { transform: rotate(3.5deg); }
+}
+@keyframes henry-cola {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(6deg); }
 }
 @keyframes henry-saluda {
-  0%, 100% { transform: rotate(-140deg); }
-  50% { transform: rotate(-170deg); }
+  0%, 100% { transform: rotate(-98deg); }
+  50% { transform: rotate(-128deg); }
 }
 @keyframes henry-ladea {
   0%, 100% { transform: rotate(0deg); }
@@ -77,12 +92,12 @@
   62% { transform: scale(1.05); opacity: 0.16; }
 }
 @keyframes henry-pompon-izq {
-  0%, 100% { transform: rotate(135deg); }
-  50% { transform: rotate(165deg); }
+  0%, 100% { transform: rotate(98deg); }
+  50% { transform: rotate(128deg); }
 }
 @keyframes henry-pompon-der {
-  0%, 100% { transform: rotate(-165deg); }
-  50% { transform: rotate(-135deg); }
+  0%, 100% { transform: rotate(-100deg); }
+  50% { transform: rotate(-128deg); }
 }
 @keyframes henry-confeti {
   0% { transform: translateY(-10px) rotate(0deg); opacity: 0; }
@@ -106,9 +121,9 @@
 /* Quien prefiere menos movimiento ve a Henry quieto (las poses se mantienen) */
 @media (prefers-reduced-motion: reduce) {
   .henry *, .henry *::before, .henry *::after { animation: none !important; transition: none !important; }
-  .henry-animando .h-brazo-izq { transform: rotate(150deg); }
-  .henry-animando .h-brazo-der { transform: rotate(-150deg); }
-  .henry-saludando .h-brazo-der { transform: rotate(-150deg); }
+  .henry-animando .h-brazo-izq { transform: rotate(112deg); }
+  .henry-animando .h-brazo-der { transform: rotate(-112deg); }
+  .henry-saludando .h-brazo-der { transform: rotate(-112deg); }
   .henry-preocupado .h-sudor { opacity: 1; }
 }
 

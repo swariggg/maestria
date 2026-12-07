@@ -157,11 +157,11 @@ y repite el paso 1 de la opción B.
 | Sección | Qué muestra |
 |---|---|
 | **Dashboard** | Indicadores: postulantes, cursos activos, aprobados, en riesgo, cumplimiento, pendientes y seguimientos. |
-| **Mis actividades** (postulante) | Tablero de tareas por curso y agenda de la semana. |
+| **Mis actividades** (postulante) | Tablero de tareas por curso y agenda de la semana. Al tocar una actividad se abre ahí mismo, con su descripción y el lugar para subir el archivo. |
 | **Programas y cursos** | Programas, convocatorias, cursos, actividades, puntos, fechas límite y materiales. |
 | **Postulantes** | Ficha de cada postulante, semáforo de riesgo e historial de seguimientos. |
 | **Alertas** | Postulantes en riesgo alto o medio y el motivo. |
-| **Evidencias** | Entregas de cada actividad (PDF y proyectos), con fecha, estado y observaciones. |
+| **Evidencias** | El postulante ve sus actividades por curso y las despliega para entregar (ver la sección siguiente). El tutor y la coordinación eligen al postulante, ven sus entregas y las califican. |
 | **Certificados** | Certificado de cada curso aprobado, que el tutor verifica. |
 | **Reportes** | Informe individual (PDF), matriz consolidada (Excel y PDF) e informe de trazabilidad (Excel y PDF). |
 | **Usuarios** y **Configuración** | Cuentas de coordinadores y tutores, y parámetros como días de inactividad o días de recordatorio. |
@@ -171,6 +171,23 @@ Los PDF llevan el logo de la UIDE, los colores de la marca y letra Times New Rom
 (el de cada curso y el del preparatorio completo) tienen exactamente el mismo diseño: marco azul y guinda, franja de la
 marca, logo, nombre, firma y código para verificarlos.
 Si el equipo no tiene Times New Roman (por ejemplo un servidor Linux), se usa Times, que se ve igual.
+
+---
+
+## Entregar una actividad (postulante)
+
+La actividad se abre con todo lo que hace falta, sin elegir nada en otra pantalla. Se puede abrir desde **Mis actividades**
+(tocando la tarjeta, la agenda o el botón **Entregar ahora**, que abre la próxima que vence) o desde **Evidencias**
+(se despliega en la lista del curso). Muestra:
+
+- El título, los puntos, la fecha de entrega, el estado, los intentos usados y desde cuándo y hasta cuándo está disponible.
+- **Detalles**: las instrucciones del tutor, la rúbrica (si tiene) y los formatos y el tamaño que admite.
+- Si es grupal, el aviso "Recuerde que esta entrega contará para todos en su grupo...".
+- Un área para **arrastrar el archivo** (o elegirlo) y el botón **Presentar tarea**. Antes de enviar revisa el formato y el tamaño.
+  El botón cambia a **Enviar corrección** si el tutor la pidió, o **Enviar otro intento**.
+- **Mis intentos**: cada archivo entregado con su calificación, las observaciones, la descarga y el botón **Contactar al tutor sobre esta nota**.
+
+Si el plazo venció, el intento no se puede enviar y la actividad lo explica. Los archivos se guardan en una carpeta privada del servidor.
 
 ---
 
@@ -211,9 +228,9 @@ Casi no se usan, pero están listas por si se necesitan. La nota es para todo el
 
 ## Henry, la mascota
 
-Henry, la mascota de la UIDE, acompaña desde el costado de la pantalla. Es un caballito de peluche de cabeza grande y
-redonda, con su cresta naranja, las gafas de sol de marco azul puestas, el buzo azul y el logo de la
-UIDE en las patas. Al **postulante**:
+Henry, la mascota de la UIDE, acompaña desde el costado de la pantalla. Es un caballito de arcilla sentado y mirando de
+frente, de hocico crema, con el copete y la melena café en ondas, la cola gruesa con rizo, el buzo azul (sus patas
+delanteras son las mangas), las gafas de sol oscuras de marco azul y los cascos oscuros. Al **postulante**:
 
 - Salta con pompones de la UIDE para dar ánimo. Al tocarlo cambia de frase.
 - Se preocupa (arquea las cejas por encima de las gafas, suda y tiembla) cuando una actividad está por vencer o ya venció, y lleva a **Mis actividades**.
@@ -226,7 +243,8 @@ a **Alertas**), los anima cuando hay alertas por revisar y se pone contento cuan
 También aparece en el inicio de sesión (saluda), en las tarjetas con riesgo de **Mis actividades**, en **Alertas**
 (preocupado si hay postulantes en riesgo alto), en **Seguridad** y en **Certificados**.
 Si el equipo tiene activado "reducir movimiento", Henry aparece quieto. El dibujo está en `frontend/src/components/henry/`.
-Si alguna vez quieres verle los ojitos, en `Henry.jsx` basta pasar `gafasPuestas={false}` y las lleva subidas a la frente.
+Si alguna vez quieres verle los ojos grandes, en `Henry.jsx` basta pasar `gafasPuestas={false}` y las lleva subidas a la frente.
+La melena y la cola se mecen solas; los colores y las formas están todos en `Henry.jsx` (es un dibujo SVG, no una imagen), así que se ve nítido en cualquier tamaño.
 
 ---
 

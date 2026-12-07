@@ -4,6 +4,10 @@
   --color-navy: #002D72;       /* Pantone 288 C */
   --color-gold: #EAAA00;       /* Pantone 124 C */
 
+  /* Ancho del contenido: lo comparten la barra superior y el cuerpo de la página */
+  --page-max: 1440px;
+  --page-gutter: 28px;
+
   /* Tonos derivados de los tres colores oficiales (solo para estados y fondos) */
   --color-burgundy: #6E0037;
   --color-wine: #910048;
@@ -96,7 +100,10 @@ code { font-size: 0.85em; background: var(--tint-cream); padding: 1px 6px; borde
   position: sticky;
   top: 0;
   z-index: 800;
-  margin: 16px 16px 0;
+  /* mismo ancho y mismos márgenes que el cuerpo de la página (.page-body), para que queden alineados */
+  width: calc(100% - 2 * var(--page-gutter));
+  max-width: calc(var(--page-max) - 2 * var(--page-gutter));
+  margin: 16px auto 0;
   background: var(--surface-card);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-soft);
@@ -162,10 +169,10 @@ code { font-size: 0.85em; background: var(--tint-cream); padding: 1px 6px; borde
 }
 
 .page-body {
-  padding: 24px 28px 32px;
+  padding: 24px var(--page-gutter) 32px;
   flex: 1;
   width: 100%;
-  max-width: 1440px;
+  max-width: var(--page-max);
   margin: 0 auto;
 }
 
@@ -501,9 +508,10 @@ code { font-size: 0.85em; background: var(--tint-cream); padding: 1px 6px; borde
 
 /* Adaptable */
 @media (max-width: 900px) {
+  :root { --page-gutter: 16px; }
   .topbar {
-    position: static;
-    margin: 12px 12px 0;
+    position: relative; /* no fija, pero sirve de referencia para la franja de colores */
+    margin: 12px auto 0;
   }
   .header {
     padding: 14px 16px;
