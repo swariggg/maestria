@@ -46,3 +46,9 @@ Desktop.ini
 # Mapa del código que genera la herramienta graphify (se vuelve a crear solo; no es parte de la app)
 graphify-out/
 
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
+
+# Configuración local de herramientas (Claude y Playwright), no es parte de la app
+.claude/
+.playwright/

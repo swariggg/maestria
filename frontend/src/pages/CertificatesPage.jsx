@@ -116,7 +116,7 @@ export default function CertificatesPage({ user }) {
           {datos && (
             <>
               {datos.total_cursos > 0 && datos.certificados_aprobados === datos.total_cursos && (
-                <HenryAviso estado="celebrando" titulo="¡Tienes todos tus certificados!">
+                <HenryAviso estado="graduado" titulo="¡Tienes todos tus certificados!">
                   Henry celebra contigo: completaste el preparatorio de {datos.programa}.
                 </HenryAviso>
               )}
