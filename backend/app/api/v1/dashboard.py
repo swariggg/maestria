@@ -12,6 +12,7 @@ from app.services.tutoria import inscripciones_del_tutor
 from app.schemas.pydantic_models import DashboardStats
 from app.services.progress_service import calcular_avance, asignaciones_del_postulante, inscripcion_cerrada, ESTADOS_INSCRIPCION_CERRADA
 from app.services import parametros
+from app.services.graficos import datos_graficos
 
 
 def _cumplimiento_promedio(db: Session, inscripciones) -> float:
@@ -50,6 +51,7 @@ def get_dashboard_stats(current_user: Usuario = Depends(get_current_user), db: S
         stats.seguimientos_sin_respuesta = db.query(SeguimientoPostulante).filter(SeguimientoPostulante.hubo_respuesta == False).count()
         stats.actividades_pendientes = _actividades_pendientes(db, db.query(Inscripcion).all())
         stats.porcentaje_cumplimiento_promedio = _cumplimiento_promedio(db, db.query(Inscripcion).all())
+        stats.graficos = datos_graficos(db, db.query(Inscripcion).all(), ahora=ahora)
 
         # Casos críticos (Riesgo Alto)
         casos_alto = db.query(Inscripcion).filter(Inscripcion.nivel_riesgo == 'ALTO', VIGENTE).limit(5).all()
@@ -82,6 +84,7 @@ def get_dashboard_stats(current_user: Usuario = Depends(get_current_user), db: S
         insc_ids = [i.id for i in insc_query.all()]
         stats.porcentaje_cumplimiento_promedio = _cumplimiento_promedio(db, insc_query.all())
         stats.actividades_pendientes = _actividades_pendientes(db, insc_query.all())
+        stats.graficos = datos_graficos(db, insc_query.all(), ahora=ahora)
         stats.seguimientos_totales = db.query(SeguimientoPostulante).filter(SeguimientoPostulante.inscripcion_id.in_(insc_ids)).count()
         stats.seguimientos_sin_respuesta = db.query(SeguimientoPostulante).filter(
             SeguimientoPostulante.inscripcion_id.in_(insc_ids),
@@ -106,6 +109,7 @@ def get_dashboard_stats(current_user: Usuario = Depends(get_current_user), db: S
         stats.cursos_activos = db.query(AsignacionCurso.curso_id).filter(AsignacionCurso.inscripcion_id.in_(insc_ids)).distinct().count()
         stats.postulantes_aprobados = sum(1 for i in inscripciones_tutor if i.estado_proceso == 'APROBADO')
         stats.porcentaje_cumplimiento_promedio = _cumplimiento_promedio(db, inscripciones_tutor)
+        stats.graficos = datos_graficos(db, inscripciones_tutor, solo_tutor_id=current_user.id, ahora=ahora)
         stats.postulantes_riesgo_alto = db.query(Inscripcion).filter(Inscripcion.id.in_(insc_ids), Inscripcion.nivel_riesgo == 'ALTO', VIGENTE).count()
         stats.postulantes_riesgo_medio = db.query(Inscripcion).filter(Inscripcion.id.in_(insc_ids), Inscripcion.nivel_riesgo == 'MEDIO', VIGENTE).count()
         stats.postulantes_riesgo_bajo = db.query(Inscripcion).filter(Inscripcion.id.in_(insc_ids), Inscripcion.nivel_riesgo == 'BAJO', VIGENTE).count()

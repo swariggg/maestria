@@ -796,6 +796,44 @@ code { font-size: 0.85em; background: var(--tint-cream); padding: 1px 6px; borde
 }
 @keyframes float-y { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-10px) rotate(4deg); } }
 
+/* Personal UIDE (desde dic-2026): la foto del campus ocupa toda la portada y el título va centrado */
+.hero-full {
+  position: relative; isolation: isolate; overflow: hidden; border-radius: 32px; margin-bottom: 28px;
+  min-height: 420px; display: flex; align-items: center; justify-content: center; text-align: center;
+  padding: 56px clamp(20px, 6vw, 80px); color: #FFFFFF; background: var(--color-navy);
+}
+.hero-full-img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 40%; z-index: -2;
+  animation: hero-zoom 24s ease-in-out infinite alternate;
+}
+@keyframes hero-zoom { from { transform: scale(1); } to { transform: scale(1.06); } }
+.hero-full-shade {
+  position: absolute; inset: 0; z-index: -1;
+  background:
+    radial-gradient(ellipse at center, rgba(0, 25, 70, 0.55) 0%, rgba(0, 25, 70, 0.78) 70%),
+    linear-gradient(180deg, rgba(0, 45, 114, 0.25), rgba(110, 0, 55, 0.55));
+}
+.hero-full-logo {
+  position: absolute; top: 20px; left: 24px; width: 62px; height: 62px; padding: 10px; border-radius: 18px;
+  background: #FFFFFF; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25); animation: float-y 5s ease-in-out infinite;
+}
+.hero-full-content { max-width: 860px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.hero-full .hero-kicker { color: var(--color-gold); justify-content: center; }
+.hero-full .hero-mix { color: #FFFFFF; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35); }
+.hero-full .hero-mix .w-md, .hero-full .hero-mix .w-sm { color: rgba(255, 255, 255, 0.9); }
+.hero-full .hero-mix .accent { color: var(--color-gold); }
+.hero-full .hero-lead { color: rgba(255, 255, 255, 0.9); max-width: 620px; }
+.hero-full .hero-chips { justify-content: center; margin-top: 0; }
+.hero-full .chip-soft { background: rgba(255, 255, 255, 0.16); color: #FFFFFF; border-color: rgba(255, 255, 255, 0.35); backdrop-filter: blur(6px); }
+.hero-full .hero-actions { justify-content: center; }
+.hero-full .btn-primary { background: var(--color-gold); color: var(--color-burgundy); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25); }
+.hero-full .btn-primary:hover:not(:disabled) { background: #FFFFFF; color: var(--color-uide); }
+@media (max-width: 720px) {
+  .hero-full { min-height: 380px; padding: 84px 18px 32px; border-radius: 24px; }
+  .hero-full-logo { left: 50%; margin-left: -26px; width: 52px; height: 52px; top: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .hero-full-img, .hero-full-logo { animation: none; } }
+
 /* ---------- Tarjetas de indicadores (estilo app de estudiante) ---------- */
 .kpi-grid > .card { position: relative; overflow: hidden; isolation: isolate; border: 1.5px solid transparent; }
 .kpi-grid > .card::before, .kpi-grid > .card::after { content: ''; position: absolute; z-index: -1; pointer-events: none; transition: transform 0.9s var(--ease-out); }

@@ -15,6 +15,7 @@ import { api } from '../services/api';
 import Badge from '../components/Badge';
 import WelcomeHero from '../components/visual/WelcomeHero';
 import { SemaforoPanel } from '../components/Semaforo';
+import GraficosDashboard from '../components/GraficosDashboard';
 import { SkeletonDashboard } from '../components/Skeleton';
 import '../components/ActividadPanel.css';
 
@@ -239,6 +240,8 @@ export default function DashboardPage({ user, onNavigate, onAbrirActividad }) {
                 onVer={() => onNavigate('applicants')}
               />
             </div>
+
+            <GraficosDashboard graficos={stats.graficos} rol={role} />
           </>
         );
       })()}

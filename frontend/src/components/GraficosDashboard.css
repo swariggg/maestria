@@ -1,0 +1,47 @@
+/* Gráficos del dashboard: barras en HTML/CSS, sin librerías */
+.gd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; margin-bottom: 28px; }
+.gd-grid > .gd-ancha { grid-column: 1 / -1; }
+.gd-tarjeta h3 { margin-bottom: 4px; }
+.gd-ayuda { color: var(--text-sec); font-size: 0.85rem; margin: 0 0 16px; }
+.gd-sin-datos { color: var(--text-sec); font-size: 0.9rem; margin: 8px 0; }
+
+.gd-barra { display: flex; gap: 2px; width: 100%; border-radius: 4px; overflow: hidden; }
+.gd-barra.gd-vacia { background: var(--surface-muted); }
+.gd-seg { min-width: 4px; flex-basis: 0; }
+.gd-seg:first-child { border-radius: 4px 0 0 4px; }
+.gd-seg:last-child { border-radius: 0 4px 4px 0; }
+.gd-seg:only-child { border-radius: 4px; }
+.gd-seg:hover { filter: brightness(1.12); }
+
+.gd-filas { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.gd-fila-cab { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; font-size: 0.9rem; }
+.gd-nombre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-main); }
+.gd-detalle { display: block; margin-top: 4px; color: var(--text-sec); font-size: 0.78rem; }
+
+.gd-leyenda { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 16px 0 0; padding: 0; font-size: 0.8rem; color: var(--text-sec); }
+.gd-leyenda li, .gd-cifras li { display: flex; align-items: center; gap: 6px; }
+.gd-punto { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+
+/* Columnas del avance */
+.gd-columnas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; align-items: end; height: 210px; }
+.gd-col { display: flex; flex-direction: column; align-items: center; height: 100%; gap: 6px; }
+.gd-col-valor { font-weight: 700; color: var(--text-main); }
+.gd-col-pista { flex: 1; width: 100%; max-width: 64px; display: flex; align-items: flex-end; border-bottom: 1px solid var(--border-light); }
+.gd-col-barra { width: 100%; min-height: 2px; border-radius: 4px 4px 0 0; transition: height .4s ease; }
+.gd-col-eje { font-size: 0.78rem; color: var(--text-sec); white-space: nowrap; }
+
+/* Cumplimiento de fechas */
+.gd-heroe { display: flex; align-items: baseline; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+.gd-heroe strong { font-size: 2.2rem; line-height: 1; color: var(--color-navy); }
+.gd-heroe span { color: var(--text-sec); font-size: 0.85rem; flex: 1 1 160px; }
+.gd-cifras { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; font-size: 0.88rem; }
+.gd-cifras li span:nth-child(2) { flex: 1; color: var(--text-sec); }
+
+/* Actividades */
+.gd-totales { list-style: none; margin: 0 0 18px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.gd-totales li { border: 1px solid var(--border-light); border-top: 4px solid var(--c); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.gd-totales strong { font-size: 1.5rem; color: var(--text-main); line-height: 1.1; }
+.gd-totales span { font-size: 0.78rem; color: var(--text-sec); }
+.gd-tabla .gd-num { text-align: right; font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) { .gd-col-barra { transition: none; } }

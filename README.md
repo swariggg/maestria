@@ -156,9 +156,9 @@ y repite el paso 1 de la opción B.
 
 | Sección | Qué muestra |
 |---|---|
-| **Dashboard** | Indicadores: postulantes, cursos activos, aprobados, en riesgo, cumplimiento, pendientes y seguimientos. |
+| **Dashboard** | Indicadores: postulantes, cursos activos, aprobados, en riesgo, cumplimiento, pendientes y seguimientos. Para administración, coordinación y tutores, además: semáforo, postulantes por programa, avance de 25 en 25 %, cumplimiento de fechas (a tiempo, tarde, vencidas), seguimientos por tutor y cada actividad con cuántos postulantes la tienen completada, en revisión, por corregir, por entregar o vencida. Todo se calcula con los datos del momento y cada rol ve solo lo suyo. |
 | **Mis actividades** (postulante) | Tablero de tareas (por curso o por estado) y su avance general. Al tocar una actividad se abre ahí mismo, con su descripción y el lugar para subir el archivo. |
-| **Programas y cursos** | Programas, convocatorias, cursos, actividades, puntos, fechas límite y materiales. |
+| **Programas y cursos** | Programas (crear, editar y desactivar), convocatorias, cursos, actividades, puntos, fechas límite y materiales. Un programa desactivado no recibe convocatorias nuevas y conserva su historial; no se desactiva si tiene una convocatoria abierta o en curso. |
 | **Postulantes** | Ficha de cada postulante, semáforo de riesgo e historial de seguimientos. |
 | **Alertas** | Postulantes en riesgo alto o medio y el motivo. |
 | **Evidencias** | Solo para tutor, coordinación y administración: eligen al postulante, ven sus entregas y las califican. |
@@ -348,6 +348,8 @@ No necesitan SQL Server ni tocan tus datos: cada prueba crea una base temporal v
 | `test_permisos.py` | Que cada rol vea y haga solo lo suyo (postulante, tutor, coordinador de otra maestría, administrador). |
 | `test_riesgo.py` | El semáforo (verde, amarillo, rojo), que las alertas se abran y se cierren solas, y que los recordatorios lleguen una sola vez. |
 | `test_reportes.py` | Informe individual, matriz y trazabilidad en PDF y Excel, con logo y letra Times, y solo con los postulantes de cada rol. |
+| `test_programas.py` | Editar y desactivar programas: solo administrador o el coordinador del programa, el código no cambia, no se desactiva con convocatorias abiertas, un programa inactivo no recibe convocatorias y todo queda en la bitácora. |
+| `test_dashboard.py` | El panel del postulante abre cada actividad, y los gráficos (por programa, avance de 25 en 25, actividades, fechas y seguimientos por tutor) salen de los datos y respetan lo que ve cada rol. |
 | `test_correos.py` | Que los avisos salgan por correo (sin TLS, como Mailpit) y sigan en la campana, que un servidor de correo caído no rompa la acción y se reintente, y que con los correos apagados no se intente enviar nada. |
 | `test_seguridad.py` | Bloqueo tras 5 intentos, aviso de posible ataque, acceso desde un lugar nuevo, accesos denegados y cambios de administración. |
 | `test_clave.py` | Contraseña olvidada: el administrador recibe el aviso (con enlace a Usuarios), un solo aviso por persona, tope por IP, la respuesta no revela si el correo existe y la persona entra con la contraseña temporal. |

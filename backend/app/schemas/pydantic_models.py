@@ -69,6 +69,13 @@ class ProgramCreate(BaseModel):
     nombre: str = Field(min_length=3, max_length=250)
     descripcion: Optional[str] = None
 
+class ProgramUpdate(BaseModel):
+    nombre: str = Field(min_length=3, max_length=250)
+    descripcion: Optional[str] = Field(None, max_length=2000)
+
+class ProgramEstadoUpdate(BaseModel):
+    estado: str  # ACTIVO o INACTIVO
+
 class ProgramOut(BaseModel):
     id: int
     codigo: str
@@ -422,6 +429,8 @@ class DashboardStats(BaseModel):
     proximos_vencimientos: List[dict] = []
     calendario: List[dict] = []
     inscripciones: List[dict] = []
+    # Gráficos del dashboard (administrador, coordinador y tutor): ver services/graficos.py
+    graficos: dict = {}
 
 # --- PERFIL Y DOCUMENTOS DEL POSTULANTE ---
 class ProfileUpdate(BaseModel):

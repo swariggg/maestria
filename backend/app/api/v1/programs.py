@@ -8,7 +8,7 @@ from app.core.security import get_current_user, require_roles, verify_program_ac
 from app.models.entities import Programa, Convocatoria, CoordinadorPrograma, Usuario, RegistroAuditoria, Inscripcion
 from app.schemas.pydantic_models import (
     ProgramOut, ProgramCreate, ConvocatoriaOut, ConvocatoriaCreate,
-    ConvocatoriaUpdate, ConvocatoriaEstadoUpdate
+    ConvocatoriaUpdate, ConvocatoriaEstadoUpdate, ProgramUpdate, ProgramEstadoUpdate
 )
 
 from app.services.progress_service import cerrar_convocatoria, reabrir_convocatoria, inscritos_vigentes
@@ -129,6 +129,74 @@ def create_program(
     db.refresh(prog)
     return prog
 
+def _obtener_programa_gestionable(programa_id: int, current_user: Usuario, db: Session) -> Programa:
+    prog = db.query(Programa).filter(Programa.id == programa_id).first()
+    if not prog:
+        raise HTTPException(status_code=404, detail="Programa no encontrado.")
+    if not verify_program_access(current_user, prog.id, db):
+        raise HTTPException(status_code=403, detail="No tiene autorización sobre este programa.")
+    return prog
+
+
+@router.put("/{programa_id}", response_model=ProgramOut)
+def update_program(
+    programa_id: int,
+    data: ProgramUpdate,
+    current_user: Usuario = Depends(require_roles("ADMIN", "COORDINADOR")),
+    db: Session = Depends(get_db)
+):
+    """Edita nombre y descripción. El código no cambia: identifica al programa en reportes y certificados."""
+    prog = _obtener_programa_gestionable(programa_id, current_user, db)
+    antes = {"nombre": prog.nombre, "descripcion": prog.descripcion}
+    prog.nombre = data.nombre.strip()
+    prog.descripcion = (data.descripcion or "").strip() or None
+    db.add(RegistroAuditoria(
+        usuario_id=current_user.id, accion="EDITAR_PROGRAMA", entidad="PROGRAMA", entidad_id=str(prog.id),
+        datos_anteriores_json=json.dumps(antes, ensure_ascii=False),
+        datos_nuevos_json=json.dumps({"nombre": prog.nombre, "descripcion": prog.descripcion}, ensure_ascii=False)
+    ))
+    db.commit()
+    db.refresh(prog)
+    return prog
+
+
+@router.patch("/{programa_id}/estado", response_model=ProgramOut)
+def change_program_estado(
+    programa_id: int,
+    data: ProgramEstadoUpdate,
+    current_user: Usuario = Depends(require_roles("ADMIN", "COORDINADOR")),
+    db: Session = Depends(get_db)
+):
+    """
+    Desactiva o reactiva un programa. Un programa inactivo no recibe convocatorias nuevas y deja de verse
+    para los tutores; su historial y sus reportes se conservan. No se puede desactivar mientras tenga una
+    convocatoria abierta o en curso (primero hay que cerrarla).
+    """
+    prog = _obtener_programa_gestionable(programa_id, current_user, db)
+    nuevo = data.estado.strip().upper()
+    if nuevo not in ("ACTIVO", "INACTIVO"):
+        raise HTTPException(status_code=400, detail="Estado inválido. Use ACTIVO o INACTIVO.")
+    if nuevo == prog.estado:
+        return prog
+    if nuevo == "INACTIVO":
+        vigentes = db.query(Convocatoria).filter(
+            Convocatoria.programa_id == prog.id, Convocatoria.estado.in_(["ABIERTA", "EN_CURSO"])
+        ).all()
+        if vigentes:
+            nombres = ", ".join(c.nombre for c in vigentes)
+            raise HTTPException(status_code=400, detail=f"No se puede desactivar: tiene convocatorias abiertas o en curso ({nombres}). Ciérrelas primero.")
+    antes = prog.estado
+    prog.estado = nuevo
+    db.add(RegistroAuditoria(
+        usuario_id=current_user.id, accion="DESACTIVAR_PROGRAMA" if nuevo == "INACTIVO" else "ACTIVAR_PROGRAMA",
+        entidad="PROGRAMA", entidad_id=str(prog.id),
+        datos_anteriores_json=json.dumps({"estado": antes}), datos_nuevos_json=json.dumps({"estado": nuevo})
+    ))
+    db.commit()
+    db.refresh(prog)
+    return prog
+
+
 @router.get("/{programa_id}/convocatorias", response_model=List[ConvocatoriaOut])
 def list_convocatorias_by_program(
     programa_id: int, 
@@ -147,6 +215,9 @@ def create_convocatoria(
 ):
     if not verify_program_access(current_user, data.programa_id, db):
         raise HTTPException(status_code=403, detail="No tiene autorización para crear convocatorias en este programa.")
+    programa = db.query(Programa).filter(Programa.id == data.programa_id).first()
+    if programa and programa.estado != "ACTIVO":
+        raise HTTPException(status_code=400, detail="El programa está desactivado: actívelo para crear convocatorias.")
 
     _validar_fechas_convocatoria(data)
 
@@ -236,6 +307,8 @@ def change_convocatoria_estado(
     motivo = (data.motivo or "").strip()
     if conv.estado == "EN_CURSO" and nuevo_estado == "ABIERTA" and conv.fecha_cierre < date.today():
         raise HTTPException(status_code=400, detail="Para reabrir las inscripciones, primero ponga una nueva fecha de cierre (hoy o después).")
+    if nuevo_estado == "ABIERTA" and conv.programa.estado != "ACTIVO":
+        raise HTTPException(status_code=400, detail="El programa está desactivado: actívelo para abrir la convocatoria.")
     if conv.estado == "PLANIFICADA" and nuevo_estado == "ABIERTA":
         # No se abre una convocatoria sin cursos ni con cursos sin tutor
         hay_cursos = db.query(CursoPreparatorio.id).filter(

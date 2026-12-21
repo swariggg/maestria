@@ -67,6 +67,8 @@ export const api = {
   // Programas y Convocatorias
   getPrograms: () => apiRequest('/programas'),
   createProgram: (data) => apiRequest('/programas', { method: 'POST', body: JSON.stringify(data) }),
+  updateProgram: (id, data) => apiRequest(`/programas/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  setProgramEstado: (id, estado) => apiRequest(`/programas/${id}/estado`, { method: 'PATCH', body: JSON.stringify({ estado }) }),
   getConvocatorias: (progId) => apiRequest(`/programas/${progId}/convocatorias`),
   createConvocatoria: (data) => apiRequest('/programas/convocatorias', { method: 'POST', body: JSON.stringify(data) }),
   updateConvocatoria: (id, data) => apiRequest(`/programas/convocatorias/${id}`, { method: 'PUT', body: JSON.stringify(data) }),

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronDown, ArrowUpRight } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 
 const TEXTOS = {
   POSTULANTE: {
@@ -35,7 +35,7 @@ function primerNombre(nombre = '') {
 /*
  * Portada del panel.
  * - Postulante: una sola imagen del campus a pantalla casi completa antes del resto (se baja con la flecha).
- * - Personal UIDE: fondo simple, mezcla de tamaños de texto y la imagen al lado con tarjetas flotantes.
+ * - Personal UIDE: la foto del campus ocupa toda la portada y el título va centrado encima.
  */
 export default function WelcomeHero({ user, children }) {
   const rol = user?.rol?.codigo || 'POSTULANTE';
@@ -69,8 +69,11 @@ export default function WelcomeHero({ user, children }) {
   }
 
   return (
-    <section className="hero-split" aria-label="Bienvenida">
-      <div className="hero-split-text">
+    <section className="hero-full" aria-label="Bienvenida">
+      <img src="/campus-uide.jpg" alt="Campus de la UIDE en Quito" className="hero-full-img" />
+      <div className="hero-full-shade" aria-hidden="true" />
+      <img src="/uide-isotipo.svg" alt="" className="hero-full-logo" aria-hidden="true" />
+      <div className="hero-full-content">
         <span className="hero-kicker">{t.saludo} · Hola, {nombre}</span>
         <h1 className="hero-mix">
           <span className="w-xl">{t.titulo[0]}</span>{' '}
@@ -83,20 +86,6 @@ export default function WelcomeHero({ user, children }) {
           {t.chips.map((c) => <span key={c} className="chip-soft">{c}</span>)}
         </div>
         {children && <div className="hero-actions">{children}</div>}
-      </div>
-
-      <div className="hero-split-media">
-        <div className="hero-media-card">
-          <img src="/campus-uide.jpg" alt="Campus de la UIDE en Quito" />
-          <div className="hero-media-glass">
-            <div>
-              <strong>Cursos preparatorios</strong>
-              <small>de posgrado UIDE</small>
-            </div>
-            <span className="hero-media-arrow"><ArrowUpRight size={18} /></span>
-          </div>
-        </div>
-        <img src="/uide-isotipo.svg" alt="" className="hero-float-logo" aria-hidden="true" />
       </div>
     </section>
   );

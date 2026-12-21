@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { BookOpen, Plus, Layers, GraduationCap, CalendarDays, Pencil, ArrowRight, Trash2, FileText, ListChecks, AlertCircle } from 'lucide-react';
+import { BookOpen, Plus, Layers, GraduationCap, CalendarDays, Pencil, ArrowRight, Trash2, FileText, ListChecks, AlertCircle, Power } from 'lucide-react';
 import { api } from '../services/api';
 import Badge from '../components/Badge';
 import CourseBanner from '../components/visual/CourseBanner';
@@ -114,6 +114,8 @@ export default function CoursesPage({ user, destino = null }) {
   const [progError, setProgError] = useState(null);
   const [progSaving, setProgSaving] = useState(false);
   const [progSuccess, setProgSuccess] = useState(null);
+  const [progEditando, setProgEditando] = useState(null); // programa que se edita (null = nuevo)
+  const [progListError, setProgListError] = useState(null);
 
   // Convocatorias por programa
   const [convsByProg, setConvsByProg] = useState({});
@@ -380,7 +382,32 @@ export default function CoursesPage({ user, destino = null }) {
     }
   };
 
+  const openEditProgram = (prog) => {
+    setProgEditando(prog);
+    setProgCode(prog.codigo);
+    setProgName(prog.nombre);
+    setProgDescription(prog.descripcion || '');
+    setProgError(null);
+    setShowAddProgModal(true);
+  };
+
+  const toggleProgramEstado = async (prog) => {
+    setProgListError(null);
+    setProgSuccess(null);
+    const nuevo = prog.estado === 'ACTIVO' ? 'INACTIVO' : 'ACTIVO';
+    try {
+      const actualizado = await api.setProgramEstado(prog.id, nuevo);
+      setPrograms((lista) => lista.map((p) => (p.id === actualizado.id ? actualizado : p)));
+      setProgSuccess(nuevo === 'INACTIVO'
+        ? `Programa ${prog.codigo} desactivado. Ya no recibe convocatorias nuevas; su historial y reportes se conservan.`
+        : `Programa ${prog.codigo} activado de nuevo.`);
+    } catch (err) {
+      setProgListError(err.message);
+    }
+  };
+
   const openAddProgram = () => {
+    setProgEditando(null);
     setProgCode('');
     setProgName('');
     setProgDescription('');
@@ -393,6 +420,14 @@ export default function CoursesPage({ user, destino = null }) {
     setProgError(null);
     setProgSaving(true);
     try {
+      if (progEditando) {
+        const editado = await api.updateProgram(progEditando.id, { nombre: progName, descripcion: progDescription || null });
+        setPrograms((lista) => lista.map((p) => (p.id === editado.id ? editado : p)));
+        setShowAddProgModal(false);
+        setProgListError(null);
+        setProgSuccess(`Programa ${editado.codigo} actualizado.`);
+        return;
+      }
       const nuevo = await api.createProgram({
         codigo: progCode,
         nombre: progName,
@@ -553,6 +588,11 @@ export default function CoursesPage({ user, destino = null }) {
       {/* Programas de Maestría */}
       {!esPostulante && (<>
       <h3 style={{ marginBottom: '12px' }}>Programas de Maestría</h3>
+      {progListError && (
+        <div role="alert" style={{ background: 'var(--status-danger-bg)', color: 'var(--status-danger-text)', padding: '10px 14px', borderRadius: '12px', marginBottom: '14px', fontSize: '0.875rem' }}>
+          {progListError}
+        </div>
+      )}
       {!loading && programs.length === 0 ? (
         <div className="card" style={{ marginBottom: '28px' }}>
           <p style={{ color: 'var(--text-sec)' }}>
@@ -592,10 +632,23 @@ export default function CoursesPage({ user, destino = null }) {
                     )}
                   </div>
                   {canManage && (
-                    <button onClick={() => openConvocatoria(prog)} className="btn btn-secondary" style={{ padding: '8px 14px', fontSize: '0.825rem' }}>
-                      <Plus size={14} />
-                      <span>Nueva convocatoria</span>
-                    </button>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                      <button onClick={() => openEditProgram(prog)} className="btn btn-outline" style={{ padding: '8px 12px', fontSize: '0.825rem' }}>
+                        <Pencil size={14} />
+                        <span>Editar</span>
+                      </button>
+                      <button onClick={() => toggleProgramEstado(prog)} className="btn btn-outline" style={{ padding: '8px 12px', fontSize: '0.825rem' }}
+                        title={prog.estado === 'ACTIVO' ? 'Deja de recibir convocatorias nuevas; se conserva el historial' : 'Vuelve a recibir convocatorias'}>
+                        <Power size={14} />
+                        <span>{prog.estado === 'ACTIVO' ? 'Desactivar' : 'Activar'}</span>
+                      </button>
+                      {prog.estado === 'ACTIVO' && (
+                        <button onClick={() => openConvocatoria(prog)} className="btn btn-secondary" style={{ padding: '8px 14px', fontSize: '0.825rem' }}>
+                          <Plus size={14} />
+                          <span>Nueva convocatoria</span>
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
 
@@ -840,7 +893,7 @@ export default function CoursesPage({ user, destino = null }) {
       <Modal
         isOpen={showAddProgModal}
         onClose={() => setShowAddProgModal(false)}
-        title="Nuevo Programa de Maestría"
+        title={progEditando ? `Editar programa ${progEditando.codigo}` : 'Nuevo Programa de Maestría'}
       >
         {progError && (
           <div style={{ background: 'var(--status-danger-bg)', color: 'var(--status-danger-text)', padding: '10px 14px', borderRadius: '12px', marginBottom: '14px', fontSize: '0.875rem' }}>
@@ -859,7 +912,9 @@ export default function CoursesPage({ user, destino = null }) {
               minLength={2}
               maxLength={50}
               required
+              disabled={!!progEditando}
             />
+            {progEditando && <small style={{ display: 'block', marginTop: '4px' }}>El código no cambia: identifica al programa en reportes y certificados.</small>}
           </div>
 
           <div className="form-group">
@@ -887,7 +942,7 @@ export default function CoursesPage({ user, destino = null }) {
             />
           </div>
 
-          {role === 'COORDINADOR' && (
+          {role === 'COORDINADOR' && !progEditando && (
             <small style={{ display: 'block', marginBottom: '8px' }}>
               Quedará asignado como coordinador de este programa.
             </small>
@@ -898,7 +953,7 @@ export default function CoursesPage({ user, destino = null }) {
               Cancelar
             </button>
             <button type="submit" className="btn btn-primary" disabled={progSaving}>
-              {progSaving ? 'Guardando...' : 'Crear Programa'}
+              {progSaving ? 'Guardando...' : progEditando ? 'Guardar cambios' : 'Crear Programa'}
             </button>
           </div>
         </form>
