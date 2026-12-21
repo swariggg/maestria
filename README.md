@@ -475,6 +475,7 @@ frontend/    Pantallas en React (Dockerfile y nginx.conf para Docker)
   src/pages/            Una pantalla por sección
   src/components/       Piezas que se repiten (semáforo, campana, lista de ciudades...)
   src/components/henry/ Henry, la mascota, y sus animaciones
+docs/        Documento técnico, evidencias e imágenes de apoyo
 storage/     Archivos que suben los usuarios (no se suben a git)
 ```
 
