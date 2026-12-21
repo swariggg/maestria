@@ -1,6 +1,4 @@
-# Cambios según tus respuestas: qué cambió y cómo probarlo
 
-Son 51 archivos y ninguno está en un commit todavía. Lo que todavía hay que preguntar a la universidad está en el documento "Preguntas para la UIDE - APP Maestría".
 
 ## 1. Preparar la base de datos (una sola vez)
 
