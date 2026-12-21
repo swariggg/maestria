@@ -229,7 +229,7 @@ export function SkeletonDashboard({ rol }) {
     <Cargando etiqueta="Cargando tus indicadores…">
       <SkeletonKpis n={4} />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px', alignItems: 'start' }} aria-hidden="true">
-        <div style={{ gridColumn: 'span 2', minWidth: 0 }}>
+        <div className="col-doble">
           <div className="card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
               <Skeleton w={260} h={22} /><Skeleton w={190} h={44} r={999} />

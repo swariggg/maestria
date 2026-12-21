@@ -246,7 +246,7 @@ export default function DashboardPage({ user, onNavigate, onAbrirActividad }) {
       {/* Casos Críticos o Próximos Vencimientos */}
       {role === 'POSTULANTE' ? (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px', alignItems: 'start' }}>
-          <div style={{ gridColumn: 'span 2', minWidth: 0 }}>
+          <div className="col-doble">
             {stats?.inscripciones?.length > 1 && (
               <div className="card" style={{ marginBottom: '24px' }}>
                 <h3 style={{ marginBottom: '12px' }}>Mis programas</h3>

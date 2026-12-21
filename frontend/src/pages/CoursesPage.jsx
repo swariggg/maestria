@@ -769,11 +769,13 @@ export default function CoursesPage({ user, destino = null }) {
                   border: '1px solid var(--border-light)',
                   background: '#FFFFFF',
                   display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: '12px',
                   justifyContent: 'space-between',
                   alignItems: 'center',
                   boxShadow: '0 2px 6px rgba(0,0,0,0.02)'
                 }}>
-                  <div>
+                  <div style={{ flex: '1 1 240px', minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                       <strong style={{ fontSize: '0.975rem' }}>{act.titulo}</strong>
                       <Badge type={act.tipo} />
@@ -784,7 +786,7 @@ export default function CoursesPage({ user, destino = null }) {
                     <p style={{ fontSize: '0.85rem', color: 'var(--text-sec)', margin: '6px 0' }}>
                       {act.instrucciones || 'Sin instrucciones adicionales.'}
                     </p>
-                    <div style={{ display: 'flex', gap: '14px', fontSize: '0.8rem', color: 'var(--text-sec)' }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', fontSize: '0.8rem', color: 'var(--text-sec)' }}>
                       <span>Fecha límite: <strong>{new Date(act.fecha_limite).toLocaleDateString()}</strong></span>
                       <span>Formatos: <code>{act.extensiones_permitidas}</code></span>
                       <span>Máx intentos: {act.max_reenvios}</span>
@@ -799,16 +801,16 @@ export default function CoursesPage({ user, destino = null }) {
                       <small style={{ color: 'var(--text-sec)' }}>puntos</small>
                     </div>
                     {(canManage || role === 'TUTOR') && act.estado === 'ACTIVO' && (
-                      <button className="btn btn-outline" style={{ padding: '6px 8px' }} title="Rúbrica de evaluación" onClick={() => setRubricAct(act)}>
+                      <button className="btn btn-outline" style={{ padding: '6px 8px' }} title="Rúbrica de evaluación" aria-label="Rúbrica de evaluación" onClick={() => setRubricAct(act)}>
                         <ListChecks size={14} />
                       </button>
                     )}
                     {cursoEditable && act.estado === 'ACTIVO' && (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                        <button className="btn btn-outline" style={{ padding: '6px 8px' }} title="Editar actividad" onClick={() => openActivity(act)}>
+                        <button className="btn btn-outline" style={{ padding: '6px 8px' }} title="Editar actividad" aria-label="Editar actividad" onClick={() => openActivity(act)}>
                           <Pencil size={14} />
                         </button>
-                        <button className="btn btn-outline" style={{ padding: '6px 8px' }} title="Eliminar actividad" onClick={() => handleDeleteActivity(act)}>
+                        <button className="btn btn-outline" style={{ padding: '6px 8px' }} title="Eliminar actividad" aria-label="Eliminar actividad" onClick={() => handleDeleteActivity(act)}>
                           <Trash2 size={14} />
                         </button>
                       </div>
@@ -1248,7 +1250,7 @@ export default function CoursesPage({ user, destino = null }) {
                   <strong>{p.titulo}</strong> <Badge type={p.tipo} />
                   <div><small>{p.ponderacion} puntos · formatos {p.extensiones_permitidas}</small></div>
                 </div>
-                <button className="btn btn-outline" style={{ padding: '6px 8px' }} title="Eliminar plantilla" onClick={() => handleDeleteTemplate(p.id)}>
+                <button className="btn btn-outline" style={{ padding: '6px 8px' }} title="Eliminar plantilla" aria-label="Eliminar plantilla" onClick={() => handleDeleteTemplate(p.id)}>
                   <Trash2 size={14} />
                 </button>
               </div>

@@ -381,6 +381,7 @@ code { font-size: 0.85em; background: var(--tint-cream); padding: 1px 6px; borde
 
 /* Tablas */
 .table-responsive {
+  position: relative; /* contiene elementos absolutos (p. ej. .sr-only) dentro del desplazamiento */
   width: 100%;
   overflow-x: auto;
   border-radius: 18px;
@@ -855,6 +856,7 @@ code { font-size: 0.85em; background: var(--tint-cream); padding: 1px 6px; borde
 .ct-body { min-width: 0; flex: 1; }
 .ct-top { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .ct-code { font-weight: 800; font-size: 0.8rem; letter-spacing: 0.04em; color: var(--a); }
+.course-tile.tone-gold .ct-code { color: var(--status-warning-text); } /* contraste 4.5:1 sobre el fondo dorado claro */
 .ct-name { font-weight: 700; font-size: 1rem; line-height: 1.25; margin: 4px 0 6px; color: var(--text-main); }
 
 /* ---------- Franja del curso: la ilustración sobresale del recuadro ---------- */
@@ -971,3 +973,7 @@ code { font-size: 0.85em; background: var(--tint-cream); padding: 1px 6px; borde
   .rv { opacity: 1; transform: none; }
 }
 .ct-top small { white-space: nowrap; }
+
+/* Columna que ocupa dos espacios de la cuadrícula; en celular ocupa una sola (sin columna vacía) */
+.col-doble { grid-column: span 2; min-width: 0; }
+@media (max-width: 720px) { .col-doble { grid-column: auto; } }

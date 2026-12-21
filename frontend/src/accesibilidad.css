@@ -46,3 +46,9 @@ main:focus { outline: none; }
 .ct-hit:focus-visible { outline: 3px solid var(--a, var(--color-navy)); outline-offset: 3px; }
 .course-tile .ct-art, .course-tile .ct-body { position: relative; z-index: 1; pointer-events: none; }
 .course-tile .ct-body button, .course-tile .ct-body a, .course-tile .ct-body input, .course-tile .ct-body select { pointer-events: auto; }
+/* En celular el pie va debajo de la pantalla de inicio (fijo tapaba el botón y "¿Olvidó su contraseña?") */
+@media (max-width: 720px) {
+  .pie-legal.sobre-foto { position: static; background: #0B1F45; padding: 14px 16px 22px; }
+}
+/* En escritorio el pie sigue fijo: se deja su espacio al final para que no tape la tarjeta en pantallas bajas */
+@media (min-width: 721px) { .lg-screen { padding-bottom: 72px; } }
