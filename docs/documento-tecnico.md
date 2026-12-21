@@ -1,11 +1,3 @@
----
-titulo: "Plataforma de Gestión y Seguimiento de Cursos Preparatorios de Maestrías (APP Maestría UIDE): documentación técnica"
-autores: "[Nombres y apellidos de los integrantes del equipo]"
-institucion: "Universidad Internacional del Ecuador (UIDE)"
-curso: "[Nombre de la asignatura]"
-docente: "[Nombre del docente]"
-fecha: "20 de diciembre de 2026"
----
 
 # Resumen
 
