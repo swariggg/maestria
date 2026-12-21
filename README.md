@@ -19,7 +19,7 @@ y dejar registro de todo lo que se hizo.
 | **Coordinador** | Crea programas, convocatorias, cursos y actividades de sus maestrías. Revisa indicadores, alertas y reportes. |
 | **Administrador** | Crea usuarios, restablece contraseñas, cambia parámetros y revisa la sección **Seguridad**. |
 
-La app no envía correos: todos los avisos llegan a la **campana** dentro de la app.
+Cada aviso llega a la **campana** dentro de la app y, además, **por correo** (en Docker los correos se ven en Mailpit: http://localhost:8025). Ver [Correos](#correos).
 
 ---
 
@@ -194,7 +194,7 @@ Si el plazo venció, el intento no se puede enviar y la actividad lo explica. Lo
 
 ## Contraseña olvidada
 
-La app no envía correos, así que se hace con un aviso al administrador:
+No se manda un enlace por correo: se hace con un aviso al administrador, que es quien entrega la contraseña temporal:
 
 1. En el inicio de sesión, la persona toca **¿Olvidaste tu contraseña?** y escribe su correo.
 2. Todos los administradores reciben un aviso en la campana. Al tocarlo se abre **Usuarios**.
@@ -204,6 +204,35 @@ La app no envía correos, así que se hace con un aviso al administrador:
 La respuesta es la misma exista o no el correo (para no revelar quién tiene cuenta). Si alguien lo pide varias veces,
 el administrador recibe un solo aviso cada 30 minutos, y desde una misma IP se aceptan 5 solicitudes cada 15 minutos.
 Cada solicitud queda en la bitácora de **Seguridad**.
+
+## Correos
+
+Cada aviso de la app (registro, inscripción, documentos y evidencias cargados, evidencias aprobadas o devueltas,
+recordatorios de 15, 10, 5, 3 y 1 días antes del vencimiento, alertas de riesgo, certificados...) queda en la **campana**
+y también se envía **por correo** a la persona.
+
+**Con Docker** los correos van a **Mailpit**, una bandeja de prueba que viene en `docker-compose.yml`. Recibe todos los
+correos de la app y no los reenvía a nadie, así que se puede probar y presentar sin escribirle a personas reales.
+
+- Abra **http://localhost:8025** para ver la bandeja (quién, asunto, el correo tal como se ve, y su código).
+- Cada correo queda también en el **Historial** del postulante y en la tabla `registros_intento_envio` (cada intento, con éxito o error).
+- Si el servidor de correo no responde, la acción no falla: el correo queda pendiente y la app lo reintenta cada 15 minutos (máximo 3 intentos).
+
+**Sin Docker** (`fastapi dev`): encienda solo Mailpit con `docker compose up -d mailpit` y ponga en `backend/.env`:
+
+```
+ENVIAR_CORREOS=true
+SMTP_TEST_MODE=false
+SMTP_SERVER=localhost
+SMTP_PORT=1025
+SMTP_TLS=false
+SMTP_USER=
+SMTP_PASSWORD=
+```
+
+**Con el correo real de la UIDE**: en el `.env` junto a `docker-compose.yml` cambie `SMTP_SERVER`, `SMTP_PORT`, `SMTP_TLS=true`,
+`SMTP_USER`, `SMTP_PASSWORD` y `SMTP_FROM` por los datos que entregue TI. Con `ENVIAR_CORREOS=false` los correos se apagan
+y los avisos siguen llegando a la campana.
 
 ## Apelar una nota
 
@@ -319,6 +348,7 @@ No necesitan SQL Server ni tocan tus datos: cada prueba crea una base temporal v
 | `test_permisos.py` | Que cada rol vea y haga solo lo suyo (postulante, tutor, coordinador de otra maestría, administrador). |
 | `test_riesgo.py` | El semáforo (verde, amarillo, rojo), que las alertas se abran y se cierren solas, y que los recordatorios lleguen una sola vez. |
 | `test_reportes.py` | Informe individual, matriz y trazabilidad en PDF y Excel, con logo y letra Times, y solo con los postulantes de cada rol. |
+| `test_correos.py` | Que los avisos salgan por correo (sin TLS, como Mailpit) y sigan en la campana, que un servidor de correo caído no rompa la acción y se reintente, y que con los correos apagados no se intente enviar nada. |
 | `test_seguridad.py` | Bloqueo tras 5 intentos, aviso de posible ataque, acceso desde un lugar nuevo, accesos denegados y cambios de administración. |
 | `test_clave.py` | Contraseña olvidada: el administrador recibe el aviso (con enlace a Usuarios), un solo aviso por persona, tope por IP, la respuesta no revela si el correo existe y la persona entra con la contraseña temporal. |
 | `test_grupos.py` | Actividades grupales: crear, entrar y salir de un grupo, tamaño según el parámetro, un solo grupo por curso, permisos, la entrega que llega a todos, la nota para todo el grupo (y al recalificar), grupo fijo tras entregar, compañero con proceso cerrado y que no se pueda cambiar una actividad con entregas. |
@@ -360,6 +390,8 @@ empacado. En el servidor **no** se instala SQL Server, Python ni Node: solo Dock
    da `openssl rand -hex 32`) y **deja `DATOS_DE_PRUEBA=0`**. Con `0` la base nace con solo los roles: no se crea ninguna
    cuenta de ejemplo, así que no queda ningún usuario con la contraseña `Demo2026!`. Con `1` (el valor para probar en tu
    computadora) sí se cargan.
+   Pon también los datos del **correo real** que entregue TI (`SMTP_SERVER`, `SMTP_PORT`, `SMTP_TLS=true`, `SMTP_USER`,
+   `SMTP_PASSWORD`, `SMTP_FROM`). Si los dejas como vienen, los correos se quedan en Mailpit y no le llegan a nadie.
 4. **Encender todo:**
 
    ```bash

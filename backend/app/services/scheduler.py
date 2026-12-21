@@ -5,7 +5,7 @@ from apscheduler.triggers.cron import CronTrigger
 from app.core.database import SessionLocal
 from app.models.entities import RegistroEjecucionJob
 from app.services.risk_engine import evaluate_all_active_applicants
-from app.services.notification_service import check_and_send_deadline_reminders
+from app.services.notification_service import check_and_send_deadline_reminders, reintentar_correos_pendientes
 from app.services.tareas_diarias import cerrar_inscripciones_vencidas, enviar_resumenes_diarios
 
 scheduler = BackgroundScheduler()
@@ -39,6 +39,10 @@ def job_recordatorios_vencimiento():
     _ejecutar("RECORDATORIOS_VENCIMIENTO_DIARIO", check_and_send_deadline_reminders)
 
 
+def job_reintentar_correos():
+    _ejecutar("REINTENTAR_CORREOS", reintentar_correos_pendientes)
+
+
 def job_cerrar_inscripciones():
     _ejecutar("CERRAR_INSCRIPCIONES_VENCIDAS", cerrar_inscripciones_vencidas)
 
@@ -53,6 +57,8 @@ def start_scheduler():
                           id="job_riesgos", name="Evaluación de riesgos", replace_existing=True)
         scheduler.add_job(job_recordatorios_vencimiento, trigger=IntervalTrigger(hours=1),
                           id="job_recordatorios", name="Recordatorios de vencimiento", replace_existing=True)
+        scheduler.add_job(job_reintentar_correos, trigger=IntervalTrigger(minutes=15),
+                          id="job_correos", name="Reintento de correos no enviados", replace_existing=True)
         scheduler.add_job(job_cerrar_inscripciones, trigger=IntervalTrigger(hours=1),
                           id="job_convocatorias", name="Cierre automático de inscripciones", replace_existing=True)
         scheduler.add_job(job_resumenes_diarios, trigger=CronTrigger(hour=7, minute=0),

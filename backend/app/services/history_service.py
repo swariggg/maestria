@@ -107,7 +107,7 @@ def historial_inscripcion(db: Session, inscripcion: Inscripcion, solo_tutor_id: 
         NotificacionCola.destinatario_id == postulante.id,
         NotificacionCola.fecha_creacion >= inscripcion.fecha_inscripcion
     ).all():
-        detalle = "Aviso en la app (" + ("leído" if n.leida else "sin leer") + ")" if n.estado == "EN_APP" else f"Correo: {n.estado}"
+        detalle = "Aviso en la app (" + ("leído" if n.leida else "sin leer") + ")" if n.estado == "EN_APP" else ("Correo enviado y aviso en la app" if n.estado == "ENVIADO" else f"Aviso en la app · correo {n.estado.lower()}")
         eventos.append(_evento(n.fecha_creacion, "CORREO", n.asunto, detalle, "Sistema"))
 
     eventos = [e for e in eventos if e["fecha"]]

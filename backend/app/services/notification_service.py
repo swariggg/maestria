@@ -1,6 +1,7 @@
 import smtplib
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+from email.utils import formatdate, make_msgid
 from datetime import datetime, timedelta
 from sqlalchemy.orm import Session
 from app.models.entities import (
@@ -65,12 +66,15 @@ def process_single_notification(db: Session, notif: NotificacionCola) -> bool:
         msg["Subject"] = notif.asunto
         msg["From"] = settings.SMTP_FROM
         msg["To"] = notif.email_destinatario
+        msg["Date"] = formatdate(localtime=True)
+        msg["Message-ID"] = make_msgid(domain="maestria.uide.edu.ec")
 
         part = MIMEText(notif.cuerpo_html, "html")
         msg.attach(part)
 
-        with smtplib.SMTP(settings.SMTP_SERVER, settings.SMTP_PORT, timeout=10) as server:
-            server.starttls()
+        with smtplib.SMTP(settings.SMTP_SERVER, settings.SMTP_PORT, timeout=5) as server:
+            if settings.SMTP_TLS:
+                server.starttls()
             if settings.SMTP_USER and settings.SMTP_PASSWORD:
                 server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
             server.sendmail(settings.SMTP_FROM, [notif.email_destinatario], msg.as_string())
@@ -79,7 +83,7 @@ def process_single_notification(db: Session, notif: NotificacionCola) -> bool:
         intento = RegistroIntentoEnvio(
             notificacion_id=notif.id,
             exito=True,
-            respuesta_smtp="250 OK Mensaje enviado a servidor SMTP institucional",
+            respuesta_smtp=f"250 OK aceptado por {settings.SMTP_SERVER}:{settings.SMTP_PORT}",
             error_detalle=None
         )
         db.add(intento)
@@ -96,6 +100,17 @@ def process_single_notification(db: Session, notif: NotificacionCola) -> bool:
         db.add(intento)
         db.commit()
         return False
+
+def reintentar_correos_pendientes(db: Session) -> dict:
+    """Vuelve a intentar los correos que no salieron (servidor caído); tras 3 intentos quedan como FALLIDO."""
+    if not settings.ENVIAR_CORREOS:
+        return {"reintentados": 0, "enviados": 0}
+    pendientes = db.query(NotificacionCola).filter(
+        NotificacionCola.estado == "PENDIENTE", NotificacionCola.intentos > 0
+    ).all()
+    enviados = sum(1 for n in pendientes if process_single_notification(db, n))
+    return {"reintentados": len(pendientes), "enviados": enviados}
+
 
 def check_and_send_deadline_reminders(db: Session) -> dict:
     """Envía recordatorios los días configurados antes del vencimiento (por defecto 15, 10, 5, 3 y 1), sin duplicados."""

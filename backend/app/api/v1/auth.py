@@ -171,7 +171,7 @@ def register(data: RegisterRequest, request: Request, db: Session = Depends(get_
 @router.post("/olvide-clave")
 def olvide_clave(data: OlvideClave, request: Request, db: Session = Depends(get_db)):
     """
-    Quien olvidó su contraseña la pide aquí. La app no envía correos: se avisa a los administradores
+    Quien olvidó su contraseña la pide aquí. No se manda un enlace por correo: se avisa a los administradores
     (campana) y uno de ellos la restablece en Usuarios y entrega la contraseña temporal por un canal seguro.
     La respuesta es la misma exista o no el correo, para no revelar qué cuentas existen.
     """

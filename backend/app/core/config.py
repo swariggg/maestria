@@ -37,10 +37,12 @@ class Settings(BaseSettings):
     STORAGE_DIR: str = str(BASE_DIR.parent / "storage" / "private")
     MAX_UPLOAD_SIZE_MB: int = 50
 
-    # SMTP Notifications
-    # Mientras no haya conexión con Outlook, los avisos solo se ven dentro de la app (campana)
+    # Correos. Los avisos siempre quedan en la campana; con ENVIAR_CORREOS=true también salen por correo.
+    # En Docker se envían a Mailpit (bandeja de prueba en http://localhost:8025). Para el correo real de la
+    # UIDE basta cambiar SMTP_SERVER, SMTP_PORT, SMTP_TLS, SMTP_USER, SMTP_PASSWORD y SMTP_FROM.
     ENVIAR_CORREOS: bool = False
-    SMTP_TEST_MODE: bool = True
+    SMTP_TEST_MODE: bool = True          # true: no se conecta a ningún servidor, solo marca el correo como enviado
+    SMTP_TLS: bool = True                # STARTTLS antes de enviar (Mailpit no lo usa: false)
     SMTP_SERVER: str = "smtp.uide.edu.ec"
     SMTP_PORT: int = 587
     SMTP_USER: str = "notificaciones@uide.edu.ec"

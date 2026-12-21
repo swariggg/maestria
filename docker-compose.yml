@@ -1,6 +1,7 @@
 # APP Maestría UIDE con Docker: un solo comando levanta la base de datos, el backend y el frontend.
 #   docker compose up -d --build
 # Luego abra http://localhost:8080
+# Los correos que envía la app se ven en Mailpit: http://localhost:8025
 #
 # Las contraseñas y claves tienen valores de prueba. En un servidor real, cópielas a un archivo .env
 # junto a este (vea .env.docker.example) y cámbielas antes del primer arranque.
@@ -50,6 +51,8 @@ services:
     depends_on:
       db-init:
         condition: service_completed_successfully
+      mailpit:
+        condition: service_started
     environment:
       DB_SERVIDOR: db
       DB_NOMBRE: app_maestria
@@ -64,8 +67,31 @@ services:
       DEBUG: "false"
       STORAGE_DIR: /app/storage/private
       TZ: America/Guayaquil
+      # Correos: por defecto van a Mailpit (bandeja de prueba). Para el correo real de la UIDE,
+      # ponga sus datos en el archivo .env (vea .env.docker.example).
+      ENVIAR_CORREOS: ${ENVIAR_CORREOS:-true}
+      SMTP_TEST_MODE: "false"
+      SMTP_SERVER: ${SMTP_SERVER:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_TLS: ${SMTP_TLS:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-maestrias.admision@uide.edu.ec}
     volumes:
       - archivos:/app/storage/private
+    restart: unless-stopped
+
+  # Mailpit: recibe todos los correos de la app y los muestra en http://localhost:8025.
+  # No los reenvía a nadie, así que sirve para probar y presentar sin escribir a personas reales.
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    environment:
+      MP_MAX_MESSAGES: 5000
+      TZ: America/Guayaquil
+    ports:
+      - "127.0.0.1:${PUERTO_CORREO:-8025}:8025"
+      # SMTP abierto solo en este equipo, para usar Mailpit también con el backend sin Docker (fastapi dev)
+      - "127.0.0.1:1025:1025"
     restart: unless-stopped
 
   # Pantallas en React, servidas por Nginx. Nginx también pasa las llamadas /api al backend.

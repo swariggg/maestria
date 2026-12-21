@@ -47,7 +47,7 @@ function Privacidad() {
           <tr><td>Perfil</td><td>Fecha de nacimiento, teléfono, dirección, ciudad, país, título de tercer nivel, universidad de origen, registro en la SENESCYT, contacto de emergencia, enlaces profesionales y foto (opcionales)</td><td>Usted</td></tr>
           <tr><td>Inscripción y documentos</td><td>Programa y convocatoria, estado del proceso y los archivos que sube como requisitos</td><td>Usted y la coordinación (revisión de documentos)</td></tr>
           <tr><td>Actividad académica</td><td>Archivos entregados, intentos, calificaciones, rúbricas, observaciones, avance, certificados y, en actividades grupales, el grupo al que pertenece</td><td>Usted y su tutor</td></tr>
-          <tr><td>Seguimiento</td><td>Contactos del tutor o la coordinación con usted (tipo, motivo, resultado y compromisos), alertas de riesgo y avisos dentro de la aplicación</td><td>Tutor, coordinación y el propio sistema</td></tr>
+          <tr><td>Seguimiento</td><td>Contactos del tutor o la coordinación con usted (tipo, motivo, resultado y compromisos), alertas de riesgo, y avisos dentro de la aplicación con copia a su correo registrado</td><td>Tutor, coordinación y el propio sistema</td></tr>
           <tr><td>Seguridad</td><td>Bitácora de accesos y cambios: fecha, usuario, dirección IP, tipo de navegador</td><td>El sistema, de forma automática</td></tr>
         </tbody>
       </table>

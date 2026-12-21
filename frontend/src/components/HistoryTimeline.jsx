@@ -12,7 +12,7 @@ const TIPOS = {
   CALIFICACION: { label: 'Calificaciones', icon: CheckCircle },
   DOCUMENTO: { label: 'Documentos', icon: FileText },
   ALERTA: { label: 'Alertas', icon: AlertTriangle },
-  CORREO: { label: 'Avisos', icon: Bell },
+  CORREO: { label: 'Avisos y correos', icon: Bell },
 };
 
 /** Línea de tiempo de una inscripción, con filtro por tipo de evento. */
